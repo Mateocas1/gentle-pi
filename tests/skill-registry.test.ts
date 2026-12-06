@@ -2292,3 +2292,39 @@ test("two processes with different resolved sets each publish once and then cach
 	}
 	assert.match(shared, new RegExp(escapeRegExp(fixture.skill)), "the shared registry still indexes the disk skill");
 });
+
+// prompt-diet T4a: Pi hides skills its settings `skills` array excludes, so the
+// effective table must not list them as "on disk, not loaded by Pi".
+test("settings exclusions: a skill excluded by Pi settings is not listed in the effective table", async (t) => {
+	const { cwd, home, create, event, shutdown } = await unlistedFixture(t);
+	const oldAgentDir = process.env.PI_CODING_AGENT_DIR;
+	delete process.env.PI_CODING_AGENT_DIR;
+	t.after(() => { if (oldAgentDir !== undefined) process.env.PI_CODING_AGENT_DIR = oldAgentDir; });
+	const excludedGlobal = create(join(home, ".agents", "skills"), "branch-pr", "branch-pr", "Excluded globally.");
+	const excludedGlob = create(join(home, ".claude", "skills"), "noisy-one", "noisy-one", "Excluded by glob.");
+	const excludedProject = create(join(cwd, ".pi", "skills"), "project-off", "project-off", "Excluded by project.");
+	const forced = create(join(home, ".claude", "skills"), "noisy-keep", "noisy-keep", "Force-included again.");
+	const kept = create(join(home, ".claude", "skills"), "still-listed", "still-listed", "Not excluded.");
+	mkdirSync(join(home, ".pi", "agent"), { recursive: true });
+	writeFileSync(join(home, ".pi", "agent", "settings.json"), JSON.stringify({ skills: [`-${excludedGlobal}`, "!**/noisy-*", `+${forced}`] }));
+	mkdirSync(join(cwd, ".pi"), { recursive: true });
+	writeFileSync(join(cwd, ".pi", "settings.json"), JSON.stringify({ skills: ["-skills/project-off"] }));
+	const options = { skills: [], appendSystemPrompt: "" };
+	await event({ systemPromptOptions: options }, { cwd, hasUI: false });
+	for (const gone of [excludedGlobal, excludedGlob, excludedProject]) assert.ok(!options.appendSystemPrompt.includes(gone), `${gone} must not be listed`);
+	assert.ok(options.appendSystemPrompt.includes(kept));
+	assert.ok(options.appendSystemPrompt.includes(forced), "+path force-includes over a glob exclusion");
+	await shutdown(undefined, { cwd, hasUI: false });
+});
+
+test("settings exclusions: an unlisted skill no setting excludes still renders", async (t) => {
+	const { cwd, home, create, event, shutdown } = await unlistedFixture(t);
+	delete process.env.PI_CODING_AGENT_DIR;
+	const diskOnly = create(join(home, ".claude", "skills"), "other-agent", "other-agent", "Only on disk.");
+	mkdirSync(join(home, ".pi", "agent"), { recursive: true });
+	writeFileSync(join(home, ".pi", "agent", "settings.json"), JSON.stringify({ skills: ["-/nowhere/else/SKILL.md"] }));
+	const options = { skills: [], appendSystemPrompt: "" };
+	await event({ systemPromptOptions: options }, { cwd, hasUI: false });
+	assert.ok(options.appendSystemPrompt.includes(`| \`other-agent\` | Only on disk. | \`${diskOnly}\` |`));
+	await shutdown(undefined, { cwd, hasUI: false });
+});

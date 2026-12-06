@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { constants, existsSync, type FSWatcher, watch } from "node:fs";
+import { constants, existsSync, type FSWatcher, readFileSync, watch } from "node:fs";
 import {
 	access,
 	lstat,
@@ -15,7 +15,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join, matchesGlob, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -489,9 +489,75 @@ function clearEffectivePrompt(options: AppendableSystemPromptOptions | undefined
 // Pi already lists every skill it loaded in `<available_skills>`, so only the
 // effective winners Pi did not list are rendered; nothing is emitted when
 // there are none. Rows keep dedupeBySkillName's name order across turns.
-function unlistedEntries(effective: SkillEntry[], listed: SkillEntry[]): SkillEntry[] {
+function unlistedEntries(effective: SkillEntry[], listed: SkillEntry[], excluded: (path: string) => boolean = () => false): SkillEntry[] {
 	const listedPaths = new Set(listed.map((entry) => comparablePath(entry.path)));
-	return effective.filter((entry) => !listedPaths.has(comparablePath(entry.path)) && !SESSION_EXCLUDE_NAMES.has(entry.name));
+	return effective.filter((entry) => !listedPaths.has(comparablePath(entry.path)) && !SESSION_EXCLUDE_NAMES.has(entry.name) && !excluded(entry.path));
+}
+
+// Mirrors Pi's `isEnabledByOverrides` (dist/core/package-manager.js): `!glob`
+// excludes, `+path` force-includes, `-path` force-excludes, applied in that
+// order against the path relative to the settings scope's base directory, the
+// absolute path and, for SKILL.md, the skill directory. Pi hides what these
+// entries disable, so the effective table must not list it either.
+function skillCandidates(file: string, baseDir: string): { glob: string[]; exact: string[] } {
+	const posix = (p: string) => p.split(sep).join("/");
+	const exact = [posix(relative(baseDir, file)), posix(file)];
+	const glob = [...exact, basename(file)];
+	if (basename(file) === "SKILL.md") {
+		const dir = dirname(file);
+		const dirExact = [posix(relative(baseDir, dir)), posix(dir)];
+		exact.push(...dirExact);
+		glob.push(...dirExact, basename(dir));
+	}
+	return { glob, exact };
+}
+
+function expandHome(pattern: string): string {
+	return pattern === "~" || pattern.startsWith("~/") ? join(homedir(), pattern.slice(2)) : pattern;
+}
+
+function matchesSkillGlob(candidates: string[], pattern: string): boolean {
+	const glob = expandHome(pattern).split(sep).join("/");
+	return candidates.some((candidate) => {
+		try { return candidate === glob || matchesGlob(candidate, glob); } catch { return false; }
+	});
+}
+
+function skillDisabledByOverrides(file: string, overrides: string[], baseDir: string): boolean {
+	const candidates = skillCandidates(file, baseDir);
+	const exact = (pattern: string) => candidates.exact.includes(expandHome(pattern.startsWith("./") ? pattern.slice(2) : pattern).split(sep).join("/"));
+	const of = (prefix: string) => overrides.filter((pattern) => pattern.startsWith(prefix)).map((pattern) => pattern.slice(1));
+	let enabled = true;
+	if (of("!").some((pattern) => matchesSkillGlob(candidates.glob, pattern))) enabled = false;
+	if (of("+").some(exact)) enabled = true;
+	if (of("-").some(exact)) enabled = false;
+	return !enabled;
+}
+
+function readSkillOverrides(settingsPath: string): string[] {
+	try {
+		const skills = (JSON.parse(readFileSync(settingsPath, "utf8")) as { skills?: unknown }).skills;
+		return Array.isArray(skills) ? skills.filter((entry): entry is string => typeof entry === "string") : [];
+	} catch {
+		return [];
+	}
+}
+
+// Global settings live in Pi's agent dir; project settings in `<cwd>/.pi`.
+// Each scope resolves relative entries against the base directory that owns
+// the skill (`.pi` or `.agents`), as Pi does.
+function settingsExcludedSkill(cwd: string): (path: string) => boolean {
+	const agentDir = process.env.PI_CODING_AGENT_DIR ? resolve(expandHome(process.env.PI_CODING_AGENT_DIR)) : join(homedir(), ".pi/agent");
+	const scopes = [
+		{ overrides: readSkillOverrides(join(agentDir, "settings.json")), bases: [agentDir, join(homedir(), ".agents")] },
+		{ overrides: readSkillOverrides(join(cwd, ".pi/settings.json")), bases: [join(cwd, ".pi"), join(cwd, ".agents")] },
+	].filter((scope) => scope.overrides.length > 0);
+	if (scopes.length === 0) return () => false;
+	return (path) => scopes.some(({ overrides, bases }) => {
+		const file = resolve(path);
+		const base = bases.find((dir) => !relative(dir, file).startsWith("..") && !isAbsolute(relative(dir, file))) ?? bases[0];
+		return skillDisabledByOverrides(file, overrides, base);
+	});
 }
 
 // Mirrors Pi 1.5.2 buildSystemPromptSections (dist/core/system-prompt.js:101-108):
@@ -1002,7 +1068,7 @@ export default function (pi: ExtensionAPI) {
 				.filter((entry): entry is SkillEntry => entry !== undefined);
 			const effective = mergeResolvedWithLoose(resolved, entries, ctx.cwd, lastResolvedSkills.map((skill) => skill.filePath));
 			const piListed = piRendersAvailableSkills(options as { selectedTools?: unknown });
-			const advertised = unlistedEntries(effective, piListed ? resolved : []);
+			const advertised = unlistedEntries(effective, piListed ? resolved : [], settingsExcludedSkill(resolve(ctx.cwd)));
 			appendEffectivePrompt(options, ctx.cwd, advertised, piListed);
 		} catch {
 			// Preserve best-effort behavior without advertising a stale or incomplete view.
