@@ -111,7 +111,7 @@ export function registerBackgroundJobTools(pi: ExtensionAPI, options: Background
 			"Run a shell command in background; return a job id at once. One automatic exit notice gives the exit code, tail and log path. Do not poll, sleep, or delegate a subagent to wait.",
 			"Use synchronous bash for local, finite, deterministic checks likely to finish within 30s (explicit timeout <= 30s, inclusive). Use bash_background for longer or unknown duration, external waits, CI, builds, servers, deploys, and long tests. Report synchronous timeouts as failures. Read output and diagnose the cause. Rerun with a fix within explicit limits, never the same timed-out invocation. If duration is the cause, say so; the same command may run in background. Preserve RED/GREEN and public-check exit codes, stdout, and stderr; do not defer or batch Engram bugfix saves and session summaries or bypass RDD. Guidance, not a performance guarantee.",
 			"Put the wait condition in the command so exit notifies, e.g. `gh run watch <run-id> --exit-status` or `until curl -sf localhost:3000/health; do sleep 1; done`.",
-			`Read the log with read. Stop with job_stop; list with job_list. Max ${MAX_RUNNING_JOBS} running jobs.`,
+			`Read the log with read. Max ${MAX_RUNNING_JOBS} running jobs.`,
 		].join(" "),
 		parameters: {
 			type: "object",
@@ -139,19 +139,17 @@ export function registerBackgroundJobTools(pi: ExtensionAPI, options: Background
 		name: MONITOR_TOOL,
 		label: "Monitor",
 		description: [
-			"Run a command in the background and receive each output line as an event while it runs, without waiting for it to exit. Do not poll or sleep between events.",
-			"Use it to react as things happen: `tail -f app.log | grep --line-buffered ERROR`, or a loop that prints each CI check as it finishes. For a single result when a command ends, use bash_background instead.",
+			"Run a command in the background and receive each output line as an event while it runs. Do not poll or sleep between events. Use it to react as things happen, e.g. `tail -f app.log | grep --line-buffered ERROR`; for a single result when a command ends, use bash_background.",
 			`Lines within ${MONITOR_BATCH_MS} ms arrive as one notice of at most ${MONITOR_LINES_PER_NOTICE} lines. timeout_seconds is mandatory (1-${MONITOR_MAX_TIMEOUT_SECONDS}); the monitor is stopped when it expires, and also when it prints more than ${MONITOR_FLOOD_LINES} lines within ${MONITOR_FLOOD_WINDOW_MS / 1000}s, so filter the command's output.`,
-			"Stop it with job_stop; list it with job_list.",
 		].join(" "),
 		parameters: {
 			type: "object",
 			additionalProperties: false,
 			required: ["command", "timeout_seconds"],
 			properties: {
-				command: { type: "string", description: "Shell command whose output lines are events, run in the session working directory." },
-				timeout_seconds: { type: "integer", minimum: 1, maximum: MONITOR_MAX_TIMEOUT_SECONDS, description: "Mandatory: stop the monitor after this many seconds." },
-				label: { type: "string", maxLength: 80, description: "Short human-readable label, e.g. 'CI checks for PR 1842'." },
+				command: { type: "string", description: "Shell command run in the session working directory; output lines become events." },
+				timeout_seconds: { type: "integer", minimum: 1, maximum: MONITOR_MAX_TIMEOUT_SECONDS, description: "Stop the monitor after this many seconds." },
+				label: { type: "string", maxLength: 80, description: "Short label, e.g. 'CI checks for PR 1842'." },
 			},
 		} as never,
 		async execute(_id, params, _signal, _onUpdate, ctx) {

@@ -280,14 +280,11 @@ test("Table A rule: orchestrator :17 'never introduce yourself...' ADDED to wrap
 	}
 });
 
-test("Table A rule: persona-mode selection (trimmed) survives; language clause NOT restated in Identity contract", () => {
+test("Table A rule: the active persona is named once without repeating the selection in Identity", () => {
 	for (const persona of ["gentleman", "neutral"] as const) {
 		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Follow the currently selected persona mode\./,
-			`[${persona}] trimmed persona-mode-selection rule must survive (orchestrator :18, language clause dropped)`,
-		);
+		assert.deepEqual(prompt.match(/^Current persona mode: .+$/gm), [`Current persona mode: ${persona}`]);
+		assert.doesNotMatch(prompt, /Follow the currently selected persona mode\./);
 	}
 });
 

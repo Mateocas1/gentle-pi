@@ -47,7 +47,14 @@ interface RegisteredTool {
 			questions?: {
 				minItems?: number;
 				maxItems?: number;
-				items?: { additionalProperties?: boolean; properties?: Record<string, unknown> };
+				items?: {
+					additionalProperties?: boolean;
+					properties?: {
+						header?: { maxLength?: number };
+						options?: { items?: { properties?: { label?: { maxLength?: number }; preview?: { description?: string } } } };
+						multiSelect?: { description?: string };
+					};
+				};
 			};
 		};
 	};
@@ -190,10 +197,12 @@ test("ask_user_question guides the model toward the supported contract", () => {
 	const guidelines = (tool.promptGuidelines ?? []).join(" ");
 
 	assert.match(tool.description ?? "", /one to four structured questions/i);
-	assert.match(guidelines, /at most 16 characters/);
-	assert.match(guidelines, /at most 60 characters/);
-	assert.match(guidelines, /preview/);
-	assert.match(guidelines, /multiSelect/);
+	const fields = tool.parameters.properties?.questions?.items?.properties;
+	const optionFields = fields?.options?.items?.properties;
+	assert.equal(fields?.header?.maxLength, 16);
+	assert.equal(optionFields?.label?.maxLength, 60);
+	assert.match(optionFields?.preview?.description ?? "", /compare rich detail side by side/);
+	assert.match(fields?.multiSelect?.description ?? "", /not mutually exclusive/);
 	assert.match(guidelines, /Type something\./);
 	assert.match(guidelines, /Consent, maintenance authorizations and exact-token decisions use ask_user_choice, never this tool\./);
 	assert.doesNotMatch(guidelines, /must not be delegated to the user/);

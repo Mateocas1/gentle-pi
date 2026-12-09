@@ -301,11 +301,8 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 		promptSnippet: "Track multi-step work; rewrite the whole list as the plan changes",
 		promptGuidelines: [
 			"Use todo only for large tracked work or when the user asks for one; small tasks need none.",
-			"Mark a task in_progress before starting it and done right after finishing it; keep exactly one task in_progress.",
-			"Prefer write with the complete list whenever the plan changes; keep ids of tasks that already exist.",
-			"Never mark a task done while tests fail or the work is partial; add a task for the blocker instead.",
-			"Mark a task blocked with a note naming what it waits for only when that is outside the list (a person, another team, an authorization); a prerequisite in the list is ordering, so keep the task pending. Return it to pending once the condition holds.",
-			"When the plan changes, mark tasks it made obsolete dropped, never done; dropped tasks no longer count as open.",
+			"Keep exactly one task in_progress: mark it before starting and done right after finishing, and only when the work is complete and tests pass (add a task for the blocker instead).",
+			"Mark a task blocked with a note naming what it waits for only when that is outside the list (a person, another team, an authorization); a prerequisite in the list is ordering, so keep the task pending. Return blocked tasks to pending when unblocked. Drop obsolete tasks, never mark them done; dropped tasks are not open.",
 		],
 		parameters: TOOL_PARAMETERS,
 		executionMode: "sequential",

@@ -9,7 +9,7 @@ import { __testing } from "../extensions/gentle-ai.ts";
 // gentle-ai R3 (odd/tasks/pi-routing-from-bundle.md): the harness ODD step
 // lines 1-7, the phase-reporting line, and the resume line come from the
 // mirrored provider contract bundle's routing/pi.md instead of a hand-copied
-// literal, and the rendered primary-session prompt stays byte-identical.
+// literal. The organic prompt projects out continuity wording already stated by the harness.
 //
 // The golden was captured from the base commit (main 4372ff2d, after R1) before the steps moved into the
 // bundle, with the inputs below and the package assets root normalized. When a
@@ -69,7 +69,9 @@ test("the ODD steps, phase reporting, and resume lines come from the mirrored ro
 	const expected = section.split("\n").slice(1).filter((line) => line !== "");
 	assert.equal(expected.length, 9);
 	assert.equal(__testing.readMirroredOddProtocolSteps(), expected.join("\n"));
-	assert.ok(renderPrimaryPrompt().includes(`Run these steps in this order on every request:\n${expected.join("\n")}\n\nHarness principles:`));
+	const projected = [...expected];
+	projected[6] = projected[6].replace(" Run authorized in-scope steps. Work through failures with a permitted route.", "");
+	assert.ok(renderPrimaryPrompt().includes(`Every request enters it unasked: apply it, in this order:\n${projected.join("\n")}\n\nHarness principles:`));
 	assert.ok(routing.includes(`${expected[6]}\n\n${expected[7]}\n\n${expected[8]}`), "the bundle separates step 7, phase reporting, and resume with blank lines");
 });
 

@@ -61,7 +61,7 @@ test("C4: the todo guideline follows the core rule (large tracked work or on req
 	const text = guidelines("todo");
 	assert.doesNotMatch(text, /three or more steps/);
 	assert.match(text, /Use todo only for large tracked work or when the user asks for one; small tasks need none\./);
-	assert.match(text, /Mark a task in_progress before starting/);
+	assert.match(text, /Keep exactly one task in_progress: mark it before starting/);
 });
 
 test("C5: the comment-writer split example follows the target repository's size policy", () => {
@@ -111,7 +111,7 @@ test("S7: classified-work publication is conditional on classified work, not on 
 	const text = description("orchestrator_session_id");
 	assert.doesNotMatch(text, /at session start/);
 	assert.doesNotMatch(text, /Classified work must publish/);
-	assert.match(text, /If you publish classified work, keep objective and work\.topic\/area current on each task-topic change; never retain old task state\./);
+	assert.match(text, /When publishing classified work, keep objective and work\.topic\/area current and drop old task state\./);
 	assert.match(text, /Do not require a subject declaration for small direct tasks\./);
 });
 

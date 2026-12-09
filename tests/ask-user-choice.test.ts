@@ -245,7 +245,7 @@ test("ask_user_choice offers a Type your answer entry by default and closes it o
 	assert.match(tool.promptSnippet ?? "", /Type your answer/);
 	const guidelines = (tool.promptGuidelines ?? []).join(" ");
 	assert.match(guidelines, /Pass allowCustomResponse: false to ask_user_choice for provider-owned consent prompts, maintenance authorizations, or any decision that requires an exact opaque token\./);
-	assert.match(guidelines, /keep two to four concrete options/);
+	assert.match(guidelines, /single-select question with two to four concrete options/);
 	assert.doesNotMatch(guidelines, /Enable allowCustomResponse only when/);
 	assert.equal(optionsSchema?.minItems, 2);
 	assert.equal(optionsSchema?.maxItems, 4);

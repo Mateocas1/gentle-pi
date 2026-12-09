@@ -54,7 +54,7 @@ const ANCHORS: readonly RoutingAnchor[] = [
 			// Writer-rule fix: the core names them "Delegation Triggers" and says
 			// each holds only when its condition truly holds; the lazy port keeps
 			// the canonical heading.
-			{ surface: CORE, includes: "Delegation Triggers — each mechanism turns on only when its own trigger condition truly holds" },
+			{ surface: CORE, includes: "Delegation Triggers — each mechanism is mandatory only when its own trigger condition truly holds" },
 		],
 	},
 	{

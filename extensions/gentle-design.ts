@@ -29,18 +29,18 @@ import { DESKTOP_DESIGN_SERVICE_CHANNEL, DESKTOP_DESIGN_SERVICE_SCHEMA, type Des
 export const DESIGN_COMMAND_NAME = "gentle:design";
 
 const DesignCommentsParams = Type.Object({
-	action: Type.Union([Type.Literal("list"), Type.Literal("resolve")], { description: "list: open comments; resolve: mark comments resolved after applying them" }),
+	action: Type.Union([Type.Literal("list"), Type.Literal("resolve")], { description: "list: open comments; resolve: mark them resolved after applying them" }),
 	slug: Type.Optional(Type.String({ description: "Design slug (directory under design/); required for resolve" })),
 	file: Type.Optional(Type.String({ description: "Artboard file within the design, such as 01-calm.html (list only)" })),
 	ids: Type.Optional(Type.Array(Type.String(), { maxItems: 500, description: "Comment ids to resolve" })),
-	note: Type.Optional(Type.String({ maxLength: 500, description: "resolve only: one line on what you changed, at most 500 characters; shown next to the comment in the canvas" })),
+	note: Type.Optional(Type.String({ maxLength: 500, description: "resolve only: one line on what you changed, shown next to the comment" })),
 });
 
 const DesignParams = Type.Object({
-	action: Type.Union([Type.Literal("list"), Type.Literal("open"), Type.Literal("stop"), Type.Literal("implement"), Type.Literal("handoff")], { description: "list: designs, artboards, chosen artboards and handoff states, design sources, design/system.md state and canvas state; open: show a design on the canvas; stop: close the canvas; implement: get the handoff for one artboard; handoff: report progress on a handed-off artboard" }),
+	action: Type.Union([Type.Literal("list"), Type.Literal("open"), Type.Literal("stop"), Type.Literal("implement"), Type.Literal("handoff")], { description: "list: designs, sources and canvas state; open: show a design on the canvas; stop: close it; implement: get one artboard's handoff; handoff: report progress on it" }),
 	slug: Type.Optional(Type.String({ description: "Design slug for open (directory under design/); defaults to the most recent design" })),
 	target: Type.Optional(Type.String({ description: "Artboard for implement or handoff, as <slug>/<artboard>, such as login/01-split.html" })),
-	status: Type.Optional(Type.Union([Type.Literal("in_progress"), Type.Literal("implemented")], { description: "handoff only: in_progress when you start implementing, implemented when it is done" })),
+	status: Type.Optional(Type.Union([Type.Literal("in_progress"), Type.Literal("implemented")], { description: "handoff only: in_progress when you start, implemented when done" })),
 	note: Type.Optional(Type.String({ maxLength: 1000, description: "handoff only: a short note shown on the canvas" })),
 	previewUrl: Type.Optional(Type.String({ maxLength: 2048, description: "handoff only: the running app's loopback URL (http or https on localhost, 127.0.0.1 or [::1], any port), so the canvas can compare it with the artboard" })),
 	part: Type.Optional(Type.String({ maxLength: 32, description: "handoff only: the part id from an \"Implement only one part\" message; reports on that part alone, without choosing the artboard" })),
@@ -180,7 +180,7 @@ export default function gentleDesign(pi: ExtensionAPI, deps: GentleDesignDeps = 
 	pi.registerTool({
 		name: DESIGN_COMMENTS_TOOL_NAME,
 		label: "Design comments",
-		description: "List the open canvas comments stored in design/<slug>/comments.json, or mark comments resolved once you have applied them, with a one-line note on what you changed (shown on the canvas next to the comment).",
+		description: "List the open canvas comments in design/<slug>/comments.json, or mark them resolved once applied, with a one-line note on what you changed.",
 		promptSnippet: "List open gentle-design canvas comments and resolve them after applying them.",
 		parameters: DesignCommentsParams,
 		prepareLoadout: hideBehindCodemode(DESIGN_COMMENTS_TOOL_NAME, () => withoutDesigns),
@@ -192,7 +192,7 @@ export default function gentleDesign(pi: ExtensionAPI, deps: GentleDesignDeps = 
 	pi.registerTool({
 		name: DESIGN_TOOL_NAME,
 		label: "Gentle Design",
-		description: "Drive the gentle-design canvas. Call list before designing: it reports the project's design sources and whether design/system.md is missing or older than them (sync first, or offer to sync again). list also gives the designs under design/ (artboards, system board, whether the canvas runs and its URL); open a design on the local canvas (optional slug, default the most recent) or refresh it after writing or changing artboards, returning the URL; stop the canvas; implement one artboard (target <slug>/<artboard>), which returns the handoff instructions to follow and records it as the design's chosen artboard; handoff reports your progress on that artboard (status in_progress when you start, implemented when done, with previewUrl of the running app on localhost, 127.0.0.1 or [::1] when there is one), which the canvas shows live; with part (the id an \"Implement only one part\" message names) it reports on that part alone and chooses nothing. Write briefs and run the design-system sync by following the gentle-design skill, not this tool.",
+		description: "Drive the gentle-design canvas. Call list before designing: it reports the project's design sources and whether design/system.md is missing or older than them (sync first, or offer to sync again), plus designs under design/ (artboards, system board, chosen artboards and handoff states) and the canvas state and URL. open shows a design on the local canvas, or refreshes it after you change artboards, and returns the URL; stop closes the canvas; implement returns the handoff instructions for one artboard (target <slug>/<artboard>) and records it as chosen; handoff reports your progress on it (status in_progress when you start, implemented when done, with the running app's previewUrl when there is one), which the canvas shows live; with part it reports on that part alone and chooses nothing. Write briefs and run the design-system sync by following the gentle-design skill, not this tool.",
 		promptSnippet: "List gentle-design designs, open or stop their canvas, get an artboard's implementation handoff, and report its progress.",
 		parameters: DesignParams,
 		prepareLoadout: hideBehindCodemode(DESIGN_TOOL_NAME, () => withoutDesigns),

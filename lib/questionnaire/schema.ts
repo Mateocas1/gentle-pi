@@ -25,13 +25,13 @@ const OptionSchema = Type.Object(
 	{
 		label: Type.String({
 			maxLength: MAX_LABEL_LENGTH,
-			description: "Short user-facing option label",
+			description: "Option label",
 		}),
 		description: Type.String({
-			description: "One-line explanation shown under the label",
+			description: "One-line explanation under the label",
 		}),
 		preview: Type.Optional(Type.String({
-			description: "Optional markdown-flavored preview shown beside the focused option",
+			description: "Markdown preview beside the focused option; use it when the user must compare rich detail side by side",
 		})),
 	},
 	{ additionalProperties: false },
@@ -39,19 +39,18 @@ const OptionSchema = Type.Object(
 
 const QuestionSchema = Type.Object(
 	{
-		question: Type.String({ description: "The full question text" }),
+		question: Type.String({ description: "Question text" }),
 		header: Type.String({
 			maxLength: MAX_HEADER_LENGTH,
-			description: "Short progress header, at most 16 characters",
+			description: "Short progress header",
 		}),
 		options: Type.Array(OptionSchema, {
 			minItems: MIN_OPTIONS,
 			maxItems: MAX_OPTIONS,
-			description: "Two to four ordered options",
 		}),
 		multiSelect: Type.Optional(Type.Boolean({
 			default: false,
-			description: "Allow selecting more than one option for this question",
+			description: "Allow more than one option when the choices are not mutually exclusive",
 		})),
 	},
 	{ additionalProperties: false },
@@ -66,7 +65,6 @@ export const QuestionParamsSchema = Type.Object(
 		questions: Type.Array(QuestionSchema, {
 			minItems: 1,
 			maxItems: MAX_QUESTIONS,
-			description: "One to four questions rendered as a single questionnaire",
 		}),
 	},
 	{ additionalProperties: false },

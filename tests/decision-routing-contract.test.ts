@@ -183,7 +183,7 @@ test("S4: both tools route a real decision to themselves and forbid asking when 
 		const guidelines = (TOOLS[name]().promptGuidelines ?? []).join(" ");
 		assert.ok(guidelines.length > 0, `${name} publishes promptGuidelines`);
 		for (const pattern of ROUTING_GUIDELINES) assert.match(guidelines, pattern, `${name} guidelines are missing the decision route`);
-		assert.match(guidelines, /When .* is available for a genuine human decision it represents, use it instead of asking in text\./, `${name} guidelines must rank the available tool over text`);
+		assert.match(guidelines, /When .* is available for a genuine human decision it represents, use it instead of asking in text[.;]/, `${name} guidelines must rank the available tool over text`);
 		assert.match(guidelines, new RegExp(`a technical decision the agent owns never becomes an ${name} call`), `${name} guidelines must keep technical decisions with the agent`);
 	}
 });
@@ -209,7 +209,7 @@ test("S4: the choice offers its own-answer entry by default and consent relays m
 	const guidelines = (TOOLS.ask_user_choice().promptGuidelines ?? []).join(" ");
 	assert.match(guidelines, /Pass allowCustomResponse: false to ask_user_choice for provider-owned consent prompts, maintenance authorizations, or any decision that requires an exact opaque token\./);
 	assert.match(guidelines, /ask_user_choice shows a "Type your answer" free-text entry by default/);
-	assert.match(guidelines, /ask_user_choice is never a text fallback: text is the route only for a genuinely open clarification or no usable compatible interface/);
+	assert.match(guidelines, /use it instead of asking in text; text is the route only for a genuinely open clarification or no usable compatible interface/);
 	assert.match(guidelines, /Ordinary contextual approval of an action the human already understands needs no ask_user_choice call and stays valid as text/);
 });
 
@@ -223,10 +223,12 @@ test("S4: the choice offers its own-answer entry by default and consent relays m
 // tests below and the untouched ask-tool suites, never by this digest alone.
 // ask_user_choice re-pinned (was e34ac3c1…e113e55) when its description and
 // allowCustomResponse/options schema descriptions moved to the opt-out
-// "Type your answer" free-text default; the schema shape is unchanged.
+// "Type your answer" free-text default. Prompt-diet T6 re-pins description-only
+// schema edits for both tools; the schema shape is unchanged. The choice pin
+// includes the upstream description's explicit free-text default.
 const DECLARATION_DIGESTS = {
-	ask_user_choice: "04bf2c8668de894abeb055c6fa96444861acb7adc521ba0e84c2298b2d467373",
-	ask_user_question: "3252d437f1da7cc2836dfc061c1dd9a70c018837c2b481b0be1fee5c5e76eb22",
+	ask_user_choice: "840727d1d6beed88dfb2a2b1856edb0afb6bd5b8426b8095791fc0c72a813367",
+	ask_user_question: "a55541ea14d7606fd595915198e407489d7e0b26b787d5b4f4b057e7b73481cc",
 } as const;
 
 function declarationDigest(tool: Declaration): string {

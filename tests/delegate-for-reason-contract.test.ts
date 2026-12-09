@@ -389,7 +389,7 @@ test("AC6: parallel writers need disjoint Allowed edit surfaces (runtime-enforce
 test("the core delegation triggers hold only when their condition truly holds, none by default", () => {
 	const intro = lineStarting(core, "Delegation Triggers — ");
 	for (const clause of [
-		"each mechanism turns on only when its own trigger condition truly holds, and only then is it mandatory",
+		"each mechanism is mandatory only when its own trigger condition truly holds",
 		"no trigger holds by default",
 		"when in doubt work inline",
 	]) {

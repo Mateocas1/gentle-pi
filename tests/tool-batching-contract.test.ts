@@ -61,6 +61,6 @@ test("S13 C9: the always-on orchestrator batches independent calls and never spe
 	const core = read("assets/orchestrator.md");
 	containsAll(core, [
 		"Batch independent tool calls in one turn (parallel calls or one multi-file command).",
-		"Never spend a turn only on a `todo` or status update.",
+		"Do not spend a turn only on a `todo` or status update.",
 	], "orchestrator core");
 });

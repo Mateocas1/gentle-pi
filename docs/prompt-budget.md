@@ -8,7 +8,14 @@ node --experimental-strip-types --test tests/orchestrator-prompt-budget.test.ts 
 
 Use isolated temporary and Gentle Pi configuration directories when running tests.
 
-## Budgets and measurements
+## Current fixture (prompt-diet T6)
+
+| Measurement | Ceiling | Observed |
+| --- | ---: | ---: |
+| Rendered orchestrator core plus selected declarations | 16,859 B | 16,692 B (9,133 B core + 7,559 B declarations) |
+| Fixed assembled system text | 40,000 B | 38,704 B |
+
+## Historical measurements
 
 | Measurement | Ceiling | Before | After |
 | --- | ---: | ---: | ---: |

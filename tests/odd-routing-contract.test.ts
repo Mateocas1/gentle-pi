@@ -28,7 +28,7 @@ test("organic entry stays read-only without authorization and loads detail befor
 	// above) is mandatory on every request" pointer restated the harness; the
 	// mandatory workflow and its detail pointers are stated once in the harness.
 	containsAll(wrapper, [
-		"Default workflow: Organic Driven Development (MANDATORY)",
+		"Default workflow: Organic Driven Development",
 		"Every request enters it",
 		"Detail for steps 3–7: `orchestrator-delegation.md` and `orchestrator-memory.md`.",
 	]);
@@ -489,9 +489,9 @@ test("context backstop prompt text defers to the runtime signal instead of a fix
 
 test("ODD protocol is always-on in the rendered system prompt and runs by default", () => {
 	const orderedClauses = [
-		"Default workflow: Organic Driven Development (MANDATORY)",
+		"Default workflow: Organic Driven Development",
 		"predefined workflow of this orchestrator",
-		"Every request enters it unasked. Apply it, don't just describe it. Run these steps in this order on every request:",
+		"Every request enters it unasked: apply it, in this order:",
 		"1. **Authorize.**",
 		"2. **Explore.**",
 		"3. **Resolve uncertainty.**",

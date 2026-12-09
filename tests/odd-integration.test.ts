@@ -59,7 +59,7 @@ test("retired SDD routes and assets are absent while ODD entry and generic worke
 	// S11 T3: deduplicated. The core's "ODD (Default Workflow, harness section
 	// above) is mandatory on every request" restated the harness; the mandatory
 	// ODD entry is stated once, in the harness that renders above the core.
-	assert.match(read("extensions/gentle-ai.ts"), /Default workflow: Organic Driven Development \(MANDATORY\)\nOrganic Driven Development \(ODD\) is the predefined workflow of this orchestrator\. Every request enters it/);
+	assert.match(read("extensions/gentle-ai.ts"), /Default workflow: Organic Driven Development\nOrganic Driven Development \(ODD\) is the predefined workflow of this orchestrator\. Every request enters it unasked: apply it, in this order:/);
 	assert.doesNotMatch(core, /ODD \(Default Workflow, harness section above\)/);
 	assert.match(delegation, /generic writer chain is unavailable/);
 	for (const path of [

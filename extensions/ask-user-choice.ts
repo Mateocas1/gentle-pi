@@ -13,23 +13,22 @@ const ASK_USER_CHOICE_BLOCKED_EVENT = "gentle-pi:ask-user-choice:blocked";
 
 const ChoiceOptionSchema = Type.Object(
 	{
-		label: Type.String({ description: "User-facing option label" }),
-		description: Type.String({ description: "User-facing option description" }),
-		value: Type.String({ description: "Opaque envelope-owned answer token returned only after selection" }),
+		label: Type.String({ description: "Option label" }),
+		description: Type.String({ description: "Option description" }),
+		value: Type.String({ description: "Opaque envelope-owned token returned only after selection" }),
 	},
 	{ additionalProperties: false },
 );
 
 const ChoiceParamsSchema = Type.Object(
 	{
-		question: Type.String({ description: "The one question to display" }),
+		question: Type.String({ description: "The question to display" }),
 		options: Type.Array(ChoiceOptionSchema, {
 			minItems: 2,
 			maxItems: 4,
-			description: "Two to four ordered options",
 		}),
 		allowCustomResponse: Type.Optional(Type.Boolean({
-			description: "Defaults to true: shows a \"Type your answer\" free-text entry. Set false for provider-owned consent prompts, maintenance authorizations, or any exact opaque-token decision.",
+			description: "Default true: shows a \"Type your answer\" free-text entry; false closes it.",
 		})),
 	},
 	{ additionalProperties: false },
@@ -233,12 +232,10 @@ export default function askUserChoice(pi: ExtensionAPI): void {
 		description: "Ask one single-select question with two to four ordered options. A \"Type your answer\" free-text entry is shown unless allowCustomResponse is false.",
 		promptSnippet: "Ask one single-select question with 2-4 options plus a default Type your answer entry",
 		promptGuidelines: [
-			"Use ask_user_choice only when a genuine human decision remains and one single-select question with two to four ordered options represents it exactly; when no genuine human decision remains, execute the authorized work without asking, and a technical decision the agent owns never becomes an ask_user_choice call.",
-			"When ask_user_choice is available for a genuine human decision it represents, use it instead of asking in text.",
-			"ask_user_choice is never a text fallback: text is the route only for a genuinely open clarification or no usable compatible interface.",
+			"Use ask_user_choice only when a genuine human decision remains and one single-select question with two to four concrete options represents it exactly; when no genuine human decision remains, execute the authorized work without asking, and a technical decision the agent owns never becomes an ask_user_choice call.",
+			"When ask_user_choice is available for a genuine human decision it represents, use it instead of asking in text; text is the route only for a genuinely open clarification or no usable compatible interface.",
 			"Ordinary contextual approval of an action the human already understands needs no ask_user_choice call and stays valid as text, never as a provider-owned consent answer.",
-			"ask_user_choice shows a \"Type your answer\" free-text entry by default, so keep two to four concrete options and never add an Other option.",
-			"Pass allowCustomResponse: false to ask_user_choice for provider-owned consent prompts, maintenance authorizations, or any decision that requires an exact opaque token.",
+			"ask_user_choice shows a \"Type your answer\" free-text entry by default, so never add an Other option. Pass allowCustomResponse: false to ask_user_choice for provider-owned consent prompts, maintenance authorizations, or any decision that requires an exact opaque token.",
 		],
 		parameters: ChoiceParamsSchema,
 		executionMode: "sequential",

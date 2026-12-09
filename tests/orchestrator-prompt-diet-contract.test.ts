@@ -166,7 +166,7 @@ test("S5 change 5: gentle_odd_phase does not restate the Phase reporting cadence
 // --- harness-continuity S3: the authorized-work boundary is mode- and RDD-stable ---
 
 const CANONICAL_CLOSE = [
-	"Run authorized in-scope steps. Work through failures with a permitted route. A pending child is a wait: completion resumes the turn without asking.",
+	"A pending child is a wait: completion resumes the turn without asking.",
 	"A tracked task ends the turn pending only for launched work still running, a real human decision, denial, missing consent, explicit stop, or exhausted limit.",
 	"Only a real human decision, explicit user stop, denial, missing consent, exhausted limit, or failure without a permitted route stops only affected work.",
 	"Continue independent authorized work; never abandon runnable work or present an unverified outcome as final.",
@@ -181,7 +181,12 @@ test("S3: organic and full delegation keep the authorized-work boundary under RD
 	];
 	for (const status of statuses) for (const mode of MODES) {
 		const prompt = __testing.buildGentlePrompt("gentleman", join(scratch, "project"), ACTIVE_TOOLS, status, undefined, mode).replaceAll(ASSETS, "/a");
-		for (const clause of CANONICAL_CLOSE) assert.ok(prompt.includes(clause), `[${status}/${mode}] canonical Close is missing: ${clause}`);
+		const close = prompt.split("\n").find(line => line.startsWith("7. **Close.**"));
+		assert.ok(close, `[${status}/${mode}] missing Close`);
+		for (const clause of CANONICAL_CLOSE) assert.ok(close.includes(clause), `[${status}/${mode}] canonical Close is missing: ${clause}`);
+		assert.doesNotMatch(close, /Run authorized in-scope steps|Work through failures with a permitted route/);
+		assert.match(prompt, /Run the authorized next step now\./);
+		assert.match(prompt, /Change approach and continue if a permitted route remains\./);
 		assert.ok(prompt.includes("An explicit user stop applies only to the work it names."), `[${status}/${mode}] explicit-stop coverage`);
 		assert.ok(!prompt.includes("Needs your decision"), `[${status}/${mode}] no generic terminal phrase`);
 		assert.ok(!prompt.includes("never more verification"), `[${status}/${mode}] no broad verification stop`);

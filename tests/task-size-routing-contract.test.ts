@@ -91,7 +91,7 @@ test("AC4: each mechanism turns on only by its own trigger and size is re-evalua
 	const triggers = sectionOf(core, "## Mechanisms");
 	for (const clause of [
 		// Writer-rule fix: a trigger holds only when its condition truly holds.
-		"each mechanism turns on only when its own trigger condition truly holds",
+		"each mechanism is mandatory only when its own trigger condition truly holds",
 		"re-evaluate task size",
 		"1. **Ask**",
 		"2. **Evidence-budget rule**",

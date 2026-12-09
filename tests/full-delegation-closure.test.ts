@@ -152,7 +152,7 @@ test("turn-end-coherence S8: both modes gate Close on runnable work before givin
 
 test("S3: both modes keep the canonical authorized-work boundary and a legitimate pending child", () => {
 	const canonical = [
-		"Run authorized in-scope steps. Work through failures with a permitted route. A pending child is a wait: completion resumes the turn without asking.",
+		"A pending child is a wait: completion resumes the turn without asking.",
 		"Only a real human decision, explicit user stop, denial, missing consent, exhausted limit, or failure without a permitted route stops only affected work.",
 		"A tracked task ends the turn pending only for launched work still running, a real human decision, denial, missing consent, explicit stop, or exhausted limit.",
 		"Report failures without a permitted route as incomplete. Continue independent authorized work; never abandon runnable work or present an unverified outcome as final.",
