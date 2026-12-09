@@ -85,7 +85,9 @@ Delegate when a mechanism's own trigger fires, within the ODD workflow: implemen
 
 Use the configured subagent runtime when available. Prefer the `subagent_*` tools (`subagent_run`, status/result helpers) when the Pi Subagents extension is installed, because they run the user's configured project/global subagent definitions and preserve history/background behavior.
 
-For bounded writes, follow the canonical Writer rule under Delegation Triggers. Route generic exploration first to the installed package-owned `gentle-ai-explore`; if missing or unusable, use native `Agent` with the same read-only mapping task and report the fallback. If neither can do the task, keep exploration inline.
+For bounded writes, follow the canonical Writer rule under Delegation Triggers.
+
+Route generic exploration first to the installed package-owned `gentle-ai-explore`; if missing or unusable, use native `Agent` with the same read-only mapping task and report the fallback. If neither can do the task, keep exploration inline.
 
 <!-- gentle-pi:background-subagents -->
 #### Background Subagent Policy

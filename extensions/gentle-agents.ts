@@ -3459,7 +3459,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 
 	tool(
 		"run",
-		"Delegate a task to a named subagent; writer surfaces gate admission and prevent overlapping parallel writer claims, and `allowed_edit_surfaces` is preferred for generic writers. Below the context backstop, organic writers need `Spec: odd/tasks/<existing>.md, T<n>` or a message containing only 2+ disjoint writer launches, and `gentle-ai-verify` needs that spec or `Risk: item N`.",
+		"Delegate a task to a named subagent. Admission rejects writers without valid repository-relative edit surfaces (prefer `allowed_edit_surfaces` for generic writers; Markdown `## Allowed edit surfaces` is accepted) or with overlapping parallel writer claims. Below the context backstop it rejects organic writers without `Spec: odd/tasks/<existing>.md, T<n>` (2+ disjoint writers alone in one message pass) and `gentle-ai-verify` without that or `Risk: item N`.",
 		{
 			required: ["agent", "task"],
 			properties: {

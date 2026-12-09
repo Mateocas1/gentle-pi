@@ -94,14 +94,14 @@ Small path: inline (parent; `bash_background` policy); read only what you change
 
 Core question: does this inflate parent context without need?
 
-Before launching bounded writer (`gentle-ai-worker` or `worker`), derive nonempty `## Allowed edit surfaces`: narrow repository-relative paths/globs; never `.`, bare repo root, or absolute. Do not ask the human to author paths or globs.
+Before launching bounded writer (`gentle-ai-worker` or `worker`), prefer `subagent_run`'s nonempty `allowed_edit_surfaces` array over Markdown `## Allowed edit surfaces`. Derive narrow repository-relative paths/globs; never `.`, bare root or absolute. Do not ask the human to author paths or globs. Surfaces gate admission and overlap, not writes.
 
 ## Mechanisms
 
 Delegation Triggers — each mechanism is mandatory only when its own trigger condition truly holds; no trigger holds by default, and when in doubt work inline (prefer `subagent_run`; role missing/unusable: native `Agent`, same read-only constraints; report fallback). Then re-evaluate task size.
 
 1. **Ask** — open product or design decision, routed by ODD step 3; stop and wait.
-2. **Explore** — see ODD step 2.
+2. **Explore** — see ODD step 2 (`gentle-ai-explore` when delegating).
 3. **Verification rule** — only a named high-risk item (assess `escalate` when RDD is on or unknown) → independent `gentle-ai-verify`; else inline; see `orchestrator-verification.md`. RDD on: `escalate` makes review due.
 4. **Track** — large task → feature document, Engram mirror, `todo`, work-unit commits (`orchestrator-tracking.md`, `orchestrator-memory.md`).
 5. **Writer rule** — never by file count or a large task alone; only for a reason (`orchestrator-writer.md`): 2+ independent units of behavior, each heavier than a subagent start (several minutes of work: several files or roughly 100+ changed lines), launched together in one turn (in background when background mode is on), else inline; Context backstop. Small module or command changes stay inline, even when independent. Tests, docs, and code of the same behavior are one unit, never separate writers; dependent deliveries are not independent.

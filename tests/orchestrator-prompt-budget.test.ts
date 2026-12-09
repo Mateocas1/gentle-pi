@@ -133,11 +133,18 @@ const schemaDigests: Record<string, string> = {
 	// (parsed and validated with the same rules as the object form).
 	orchestrator_session_id: "fdd8a6164daeab8625e2569345af0a8fe35a3407c9911823bca44333160e9c9d",
 	orchestrator_list: "fe50d306a023bfaf20fddeb8696a3e62b84534b02efb6d699f9991b129a709fa",
-	subagent_run: "02e15acc80fde692b0e7ceab434c248b733f33783b176606119969952cd16036",
+	// T15: subagent_run adds the optional allowed_edit_surfaces array for bounded writers.
+	subagent_run: "c6e3389938291c96cecd9824f78ca3b6e5a14412c17afe8d5953dd4804aa769d",
 };
 for (const tool of selected) {
 	test(`${tool.name} schema retains its non-description contract`, () => {
-		const digest = createHash("sha256").update(JSON.stringify(withoutDescriptions(tool.parameters))).digest("hex");
+		const parameters = withoutDescriptions(tool.parameters);
+		if (tool.name === "subagent_run") {
+			const schema = parameters as { properties: Record<string, unknown>; required: string[] };
+			assert.deepEqual(schema.properties.allowed_edit_surfaces, { type: "array", items: { type: "string" } });
+			assert.ok(!schema.required.includes("allowed_edit_surfaces"), "allowed_edit_surfaces must stay optional");
+		}
+		const digest = createHash("sha256").update(JSON.stringify(parameters)).digest("hex");
 		assert.equal(digest, schemaDigests[tool.name]);
 	});
 }

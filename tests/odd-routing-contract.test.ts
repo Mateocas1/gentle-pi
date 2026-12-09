@@ -124,7 +124,7 @@ test("tracking sync recovers from partial writes without custom reconciliation g
 	containsAll(delegation, [
 		"A user's line limit is a ceiling, never an exact-count gate; never invent acceptance gates the user did not ask for",
 	]);
-	const writerClause = "Every new writer launch carries the section (a continuation inherits it); after an admission rejection, repair what it names once, never relaunch the same prompt unchanged";
+	const writerClause = "Every new writer launch supplies surfaces (a continuation inherits them); after an admission rejection, repair what it names once, never relaunch the same prompt unchanged";
 	containsAll(delegation, [writerClause]);
 	containsAll(read("assets/orchestrator-full-delegation-card.md"), [writerClause]);
 });

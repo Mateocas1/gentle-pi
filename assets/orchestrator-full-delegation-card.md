@@ -28,12 +28,12 @@ Before delegating, declare a subject via `orchestrator_session_id`.
 
 #### Allowed edit surfaces (MANDATORY)
 
-The writer refuses to write outside its exact surfaces and stops with `interaction_required` without them. Every new writer launch carries the section (a continuation inherits it); after an admission rejection, repair what it names once, never relaunch the same prompt unchanged, and never end the turn on one: take the next step it names.
+The writer refuses to write outside its exact surfaces and stops with `interaction_required` without them. Every new writer launch supplies surfaces (a continuation inherits them); after an admission rejection, repair what it names once, never relaunch the same prompt unchanged, and never end the turn on one: take the next step it names.
 
-Before launching any bounded writer, even the native `Agent` fallback, derive its surface from the task (files the change touches, plus directories where it authorizes new files) and pass it under `## Allowed edit surfaces`:
+Derive surfaces from the task (touched files plus directories where it authorizes new files). Prefer a nonempty `allowed_edit_surfaces` array in `subagent_run`; it overrides Markdown. Otherwise use `## Allowed edit surfaces` (also for native `Agent`). Pi checks admission and parallel overlap, not writes.
 
-- exact repository-relative paths or narrow globs, one per line; never `.` and never a bare repository root; whitespace needs whole-entry backticks (``- `My Dir/a.md` ``), not just a list marker;
-- the section ends at the next heading of any level (0-3 leading ASCII spaces, 1-6 `#`, an ASCII space); every non-empty line before it must be an entry; prose goes under a later heading;
+- exact repository-relative paths or narrow globs; never `.` and never a bare repository root;
+- Markdown: one entry per nonempty line; wrap paths with spaces in backticks (``- `My Dir/a.md` ``). The next heading ends the list (0-3 ASCII spaces, 1-6 `#`, then ASCII space); put prose there;
 - pre-existing untracked targets it may write, listed explicitly;
 - nothing beyond the task; wider is the same defect as none.
 

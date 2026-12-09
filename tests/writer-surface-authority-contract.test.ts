@@ -100,7 +100,10 @@ test("S5: technical route uncertainty is investigated, and derive-first exact-pa
 		containsAll(text, [
 			"Investigate technical route doubt; it is not a human question.",
 			"do not launch or make the human author paths: offer the derived exact paths as an approve/decline choice",
-			"exact repository-relative paths or narrow globs, one per line; never `.` and never a bare repository root",
+			"exact repository-relative paths or narrow globs; never `.` and never a bare repository root",
+			"Markdown: one entry per nonempty line; wrap paths with spaces in backticks",
+			"Prefer a nonempty `allowed_edit_surfaces` array in `subagent_run`; it overrides Markdown. Otherwise use `## Allowed edit surfaces` (also for native `Agent`).",
+			"Pi checks admission and parallel overlap, not writes.",
 			"pre-existing untracked targets it may write, listed explicitly",
 			"plus directories where it authorizes new files",
 		], label);

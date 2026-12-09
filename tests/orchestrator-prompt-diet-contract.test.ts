@@ -119,7 +119,7 @@ test("S5 change 3: the mirror cadence is per task transition, with log entries r
 
 // --- Change 4: admission requirements are stated where the launch is composed --
 
-const ADMISSION = "Admission rejects writers without repository-relative `## Allowed edit surfaces`; below the context backstop, organic writers without `Spec: odd/tasks/<existing>.md, T<n>` (2+ disjoint writers alone in one message pass) and `gentle-ai-verify` without that or `Risk: item N`.";
+const ADMISSION = "Admission rejects writers without valid repository-relative edit surfaces (prefer `allowed_edit_surfaces` for generic writers; Markdown `## Allowed edit surfaces` is accepted) or with overlapping parallel writer claims. Below the context backstop it rejects organic writers without `Spec: odd/tasks/<existing>.md, T<n>` (2+ disjoint writers alone in one message pass) and `gentle-ai-verify` without that or `Risk: item N`.";
 
 test("S5 change 4: the subagent_run description names what admission rejects", () => {
 	const run = registeredTools().get("subagent_run");
