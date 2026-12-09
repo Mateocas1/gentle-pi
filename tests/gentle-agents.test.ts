@@ -8336,7 +8336,7 @@ test("parallel writers are admitted only with disjoint Allowed edit surfaces end
 	const { ctx } = fakeContext();
 	await h.fire("session_start", ctx);
 	const scoped = (surface: string) => `Write it.\n\n## Allowed edit surfaces\n${surface}\n\n## Return\nReport`;
-	const run = (agent: string, task: string) => h.tools.get("subagent_run")!.execute("run", { agent, task, mode: "background" }, undefined, undefined, ctx);
+	const run = (agent: string, task: string, allowed_edit_surfaces?: string[]) => h.tools.get("subagent_run")!.execute("run", { agent, task, mode: "background", ...(allowed_edit_surfaces ? { allowed_edit_surfaces } : {}) }, undefined, undefined, ctx);
 	const taskId = (result: { details: Record<string, unknown> }) => (result.details.gentleAgents as { taskId: string }).taskId;
 	const finish = async (child: FakeChild, id: string) => {
 		child.emit({ type: "agent_end", messages: [{ role: "assistant", content: [{ type: "text", text: "done" }] }] });
@@ -8366,12 +8366,17 @@ test("parallel writers are admitted only with disjoint Allowed edit surfaces end
 		// The continuation inherits src/app.ts and is admitted again only while no
 		// live writer claims an overlapping entry.
 		await assert.rejects(run("gentle-ai-worker", scoped("src/**")), new RegExp(`task ${other}`), "src/** still overlaps the live src/other.ts writer");
-		const blocking = taskId(await run("gentle-ai-worker", scoped("src/app.ts")));
+		const blocking = taskId(await run("gentle-ai-worker", "Implement source.", ["src/app.ts"]));
+		await assert.rejects(run("gentle-ai-worker", "Implement more source.", ["src/*.ts"]), new RegExp(`task ${blocking}`), "array scope overlaps another array scope");
+		await assert.rejects(run("gentle-ai-worker", scoped("src/app.ts")), new RegExp(`task ${blocking}`), "Markdown scope overlaps an array scope");
+		await assert.rejects(run("gentle-ai-worker", scoped("lib/disjoint.ts"), ["src/app.ts"]), new RegExp(`task ${blocking}`), "the array overrides a conflicting Markdown scope");
+		await assert.rejects(run("gentle-ai-worker", scoped("lib/disjoint.ts"), ["../bad.ts"]), /allowed_edit_surfaces.*\.\.\/bad\.ts/);
 		await assert.rejects(h.tools.get("subagent_continue")!.execute("follow", { task_id: app, prompt: "Continue.", mode: "background" }, undefined, undefined, ctx), new RegExp(`task ${blocking}`));
 		await finish(runtime.children[3], blocking);
-		await h.tools.get("subagent_continue")!.execute("follow", { task_id: app, prompt: "Continue.", mode: "background" }, undefined, undefined, ctx);
+		assert.match(String(runtime.children[3].written.find(frame => typeof frame.message === "string")?.message), /## Allowed edit surfaces\n`src\/app\.ts`/);
+		await h.tools.get("subagent_continue")!.execute("follow", { task_id: blocking, prompt: "Continue.", mode: "background" }, undefined, undefined, ctx);
 		await tick();
-		assert.equal(runtime.children.length, 5, "the continuation is admitted once its surfaces are free");
+		assert.equal(runtime.children.length, 5, "the structured launch can continue with its original scope");
 	} finally {
 		await h.fire("session_shutdown", ctx);
 		rmSync(profile, TEST_DIR_REMOVAL);

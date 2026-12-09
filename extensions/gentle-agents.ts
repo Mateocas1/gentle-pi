@@ -81,7 +81,7 @@ import { CARD_TONE, cachedCard, cardAwaitingResult, cardBodyRows, cardBottom, ca
 import { openInExternalEditor } from "./gentle-shell.ts";
 import { gentlePiConfigHome } from "../lib/agent-home.ts";
 import { resolveAgentHomeDirectory } from "../lib/agent-model-resolution.ts";
-import { allowedEditSurfaces, inheritAllowedEditSurfaces, isBoundedWriter, isDevelopmentSurface, isGenericBoundedWriter, prepareBoundSessionRepository, rejectUnscopedBoundedWriterDispatch, safeBootstrapDirectory, sessionRepositoryAuthority } from "../lib/bounded-writer-admission.ts";
+import { inheritAllowedEditSurfaces, isDevelopmentSurface, isGenericBoundedWriter, prepareBoundSessionRepository, renderStructuredWriterTask, resolveWriterEditSurfaces, safeBootstrapDirectory, sessionRepositoryAuthority } from "../lib/bounded-writer-admission.ts";
 import { CHILD_METRICS_EVENT, CHILD_METRICS_REVOKED, childEvent, launchSelection, type LaunchSelection } from "../lib/runtime-metrics-children.ts";
 import { runtimeMetricsEnvAllows, type RuntimeMetricsPolicyDeps } from "../lib/runtime-metrics-policy.ts";
 import { NOTIFICATION_ATTENTION_EVENT, publishTaskStatusChanges } from "../lib/notification-events.ts";
@@ -2675,12 +2675,13 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 	// match no agent and suggest none, so the notice fires once per session.
 	const unmatchedKeysNotifiedSessions = new Set<string>();
 
-	const buildRequest = async (ctx: ExtensionContext, agent: AgentDefinition, prompt: string, label: string | undefined, context: string | undefined, mode: AgentMode, resume?: string, workspaceRoot?: string, signal?: AbortSignal, repositoryRoot?: string): Promise<TaskRequest> => {
+	const buildRequest = async (ctx: ExtensionContext, agent: AgentDefinition, prompt: string, label: string | undefined, context: string | undefined, mode: AgentMode, resume?: string, workspaceRoot?: string, signal?: AbortSignal, repositoryRoot?: string, structuredSurfaces?: unknown): Promise<TaskRequest> => {
 		if (retiredSddAgent(agent.name)) throw new Error("Retired SDD agents cannot be dispatched.");
 		if (![AGENT_MODE.TASK, AGENT_MODE.BACKGROUND].includes(mode)) throw new Error("Subagent mode must be task or background.");
 		if (isSingleShotMode(ctx.mode) && mode === AGENT_MODE.BACKGROUND) throw new Error(SINGLE_SHOT_BACKGROUND_ERROR);
-		const scopeDenied = rejectUnscopedBoundedWriterDispatch({ agent: agent.name, task: prompt, context });
-		if (scopeDenied) throw new Error(scopeDenied.reason);
+		const scope = resolveWriterEditSurfaces({ agent: agent.name, task: prompt, context, allowed_edit_surfaces: structuredSurfaces });
+		if ("block" in scope) throw new Error(scope.reason);
+		const surfaces = scope.paths;
 		if (signal?.aborted) throw new Error("Subagent launch aborted before authorization.");
 		const registry = registryFor(ctx);
 		const authorityCurrent = worktreeAuthority!;
@@ -2690,7 +2691,6 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 		const current = () => sessions === originalManager && originalManager.getSessionId() === originalId && originalManager.getCwd() === originalCwd && !signal?.aborted && authorityCurrent();
 		if (isGenericBoundedWriter(agent.name) && !current()) throw new Error("Writer session Git authority changed before admission.");
 		let admittedModel: string | undefined;
-		const surfaces = allowedEditSurfaces(prompt, context);
 		// gentle-shell#1064 slice 2: the session profile is resolved once per task
 		// request, before admission, so the admitted model and the launch routing
 		// resolve the same session layer and can never disagree about it (#1558: a
@@ -2875,9 +2875,8 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 			: undefined;
 		const request: TaskRequest = {
 			agent,
-			prompt,
+			...(scope.structured && surfaces ? renderStructuredWriterTask(prompt, context, surfaces) : { prompt, context }),
 			label,
-			context,
 			mode,
 			cwd: target ?? parentWorktreeRoot,
 			parentSessionId,
@@ -2907,7 +2906,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 			...extensions,
 			// A writer claims its surfaces in its canonical worktree root for its queued
 			// and running lifetime; a continuation is a new task and claims them again.
-			...(isBoundedWriter(agent.name) && surfaces ? { writerSurfaces: surfaces, writerRoot: canonicalWriterRoot(target ?? parentWorktreeRoot, foreign ? resolveSessionWorktree : deps.resolveWorktree) } : {}),
+			...(surfaces ? { writerSurfaces: surfaces, writerRoot: canonicalWriterRoot(target ?? parentWorktreeRoot, foreign ? resolveSessionWorktree : deps.resolveWorktree) } : {}),
 			env: childEnv,
 			...(foreign || parentRepositoryIdentity === undefined ? {} : {
 				authorizeParentStandingReviewPermission: (repositoryIdentity: string) => {
@@ -3460,7 +3459,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 
 	tool(
 		"run",
-		"Delegate a task to a named subagent. Admission rejects writers without repository-relative `## Allowed edit surfaces`; below the context backstop, organic writers without `Spec: odd/tasks/<existing>.md, T<n>` (2+ disjoint writers alone in one message pass) and `gentle-ai-verify` without that or `Risk: item N`.",
+		"Delegate a task to a named subagent; writer surfaces gate admission and prevent overlapping parallel writer claims, and `allowed_edit_surfaces` is preferred for generic writers. Below the context backstop, organic writers need `Spec: odd/tasks/<existing>.md, T<n>` or a message containing only 2+ disjoint writer launches, and `gentle-ai-verify` needs that spec or `Risk: item N`.",
 		{
 			required: ["agent", "task"],
 			properties: {
@@ -3468,6 +3467,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 				task: { type: "string", description: "What the subagent must do, self-contained." },
 				label: { type: "string", description: "Three to six words naming the work for the agents card, e.g. 'map footer data sources'." },
 				context: { type: "string", description: "Extra context appended to the task." },
+				allowed_edit_surfaces: { type: "array", items: { type: "string" }, description: "Preferred scope for worker and gentle-ai-worker admission and parallel overlap checks: a non-empty array of repository-relative paths or narrow globs. When supplied, it overrides Markdown surfaces in the task and context." },
 				work: workDescriptorSchema,
 				workspace_root: { type: "string", description: "Canonical main or linked Git worktree within the parent's clone only; exclusive with repository_root." },
 				repository_root: { type: "string", description: "Canonical independent Git repository; needs direct interactive session-scoped consent before queueing; exclusive with workspace_root." },
@@ -3499,7 +3499,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 			const repositoryRoot = typeof params.repository_root === "string" && params.repository_root !== "" ? params.repository_root : undefined;
 			const publication: { status: "recorded" | "unavailable" } = { status: "unavailable" };
 			const current = () => ctx.sessionManager === manager && manager.getSessionId() === sessionId && !!activeTransportFor(ctx);
-			const result = await launch(ctx, await buildRequest(ctx, agent, String(params.task ?? ""), typeof params.label === "string" ? params.label : undefined, typeof params.context === "string" ? params.context : undefined, mode, undefined, workspaceRoot, signal, repositoryRoot), signal, work ? id => {
+			const result = await launch(ctx, await buildRequest(ctx, agent, String(params.task ?? ""), typeof params.label === "string" ? params.label : undefined, typeof params.context === "string" ? params.context : undefined, mode, undefined, workspaceRoot, signal, repositoryRoot, params.allowed_edit_surfaces), signal, work ? id => {
 				try {
 					if (!current()) return;
 					const state = stateCache.get(manager)?.state ?? {};

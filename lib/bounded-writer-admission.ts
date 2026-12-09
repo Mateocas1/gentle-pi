@@ -202,13 +202,35 @@ export function allowedEditSurfaces(...values: unknown[]): string[] | undefined 
 	return "paths" in parsed ? parsed.paths : undefined;
 }
 
-export function rejectUnscopedBoundedWriterDispatch(input: unknown): { block: true; reason: string } | undefined {
-	if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
+function parseStructuredWriterSurfaces(value: unknown): { paths: string[] } | { problem: string } {
+	if (!Array.isArray(value) || !value.length) return { problem: "`allowed_edit_surfaces` must be a non-empty array of repository-relative paths or globs." };
+	const paths = new Set<string>();
+	for (const [index, entry] of value.entries()) {
+		if (typeof entry !== "string") return { problem: `Entry ${index + 1} in \`allowed_edit_surfaces\` must be a path string.` };
+		// Array entries are bare paths, with the same literal spaces and glob syntax
+		// as backticked Markdown paths. Keep them safe to render for the child.
+		const quoted = `\`${entry}\``;
+		if (!surfaceEntry(quoted).valid) return { problem: `Entry ${index + 1} in \`allowed_edit_surfaces\`, "${shownEntry(entry)}", is not a narrow repository-relative path or glob.` };
+		paths.add(entry);
+	}
+	return { paths: [...paths].sort() };
+}
+
+export function resolveWriterEditSurfaces(input: unknown): { paths?: string[]; structured?: boolean } | { block: true; reason: string } {
+	if (!input || typeof input !== "object" || Array.isArray(input)) return {};
 	const record = input as Record<string, unknown>;
-	if (typeof record.agent !== "string" || !WRITER_NAMES.includes(record.agent)) return undefined;
-	const parsed = parseAllowedEditSurfaces([record.task, record.context]);
-	if ("paths" in parsed) return undefined;
-	return { block: true, reason: `${parsed.problem} ${WRITER_EDIT_SURFACE_REJECTION}` };
+	if (typeof record.agent !== "string" || !isBoundedWriter(record.agent)) return {};
+	// Judgment Day fix dispatch keeps its exact Markdown protocol.
+	const structured = isGenericBoundedWriter(record.agent) && record.allowed_edit_surfaces !== undefined;
+	const parsed = structured ? parseStructuredWriterSurfaces(record.allowed_edit_surfaces) : parseAllowedEditSurfaces([record.task, record.context]);
+	if ("paths" in parsed) return { paths: parsed.paths, structured };
+	const recovery = structured ? "Fix only the array, then relaunch with the task unchanged." : WRITER_EDIT_SURFACE_REJECTION;
+	return { block: true, reason: `${parsed.problem} ${recovery}` };
+}
+
+export function rejectUnscopedBoundedWriterDispatch(input: unknown): { block: true; reason: string } | undefined {
+	const scope = resolveWriterEditSurfaces(input);
+	return "block" in scope ? scope : undefined;
 }
 
 // Pain-point iteration S16: prompt rules alone did not stop small-task delegation (a two-feature request still
@@ -234,8 +256,9 @@ function parallelWriterBatch(calls: readonly MessageToolCall[] | undefined): boo
 		if (call.name !== "subagent_run" || !input || typeof input !== "object" || Array.isArray(input)) return false;
 		const record = input as Record<string, unknown>;
 		if (typeof record.agent !== "string" || !isGenericBoundedWriter(record.agent)) return false;
-		const surfaces = allowedEditSurfaces(record.task, record.context);
-		if (!surfaces) return false;
+		const scope = resolveWriterEditSurfaces(record);
+		if ("block" in scope || !scope.paths) return false;
+		const surfaces = scope.paths;
 		if (claims.some(other => overlappingSurfaces(surfaces, other).length > 0)) return false;
 		claims.push(surfaces);
 	}
@@ -307,7 +330,18 @@ export function inheritAllowedEditSurfaces(agent: string, followUp: string, cont
 	if (!inherited) return followUp;
 	// Every inherited entry is backticked: some entries are admitted only when
 	// quoted, and quoting never changes a valid path (review R3-002).
-	return `${followUp}\n\n## Allowed edit surfaces\n${inherited.map(path => `\`${path}\``).join("\n")}\n`;
+	return appendWriterSurfaces(followUp, inherited);
+}
+
+function appendWriterSurfaces(prompt: string, paths: readonly string[]): string {
+	return `${prompt}\n\n## Allowed edit surfaces\n${paths.map(path => `\`${path}\``).join("\n")}\n`;
+}
+
+export function renderStructuredWriterTask(prompt: string, context: string | undefined, paths: readonly string[]): { prompt: string; context: string | undefined } {
+	// Keep the original text, since a stale section may contain task prose. Rename
+	// its heading so the child and future continuations see only one active scope.
+	const markIgnored = (text: string) => text.replace(ALLOWED_EDIT_SURFACES_HEADING, "## Ignored edit surfaces (superseded by allowed_edit_surfaces)");
+	return { prompt: appendWriterSurfaces(markIgnored(prompt), paths), context: context === undefined ? undefined : markIgnored(context) };
 }
 
 // Every agent admitted through the `## Allowed edit surfaces` guard, including

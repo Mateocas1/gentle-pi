@@ -5,12 +5,19 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { __testing } from "../extensions/gentle-ai.ts";
-import { allowedEditSurfaces, inheritAllowedEditSurfaces, isBoundedWriter, bindSessionRepositoryPreparation, boundSessionRepositoryAuthorityCurrent, captureBoundSessionRepositoryAuthority, isDevelopmentSurface, prepareBoundSessionRepository, safeBootstrapDirectory, sessionRepositoryAuthority } from "../lib/bounded-writer-admission.ts";
+import { allowedEditSurfaces, inheritAllowedEditSurfaces, isBoundedWriter, bindSessionRepositoryPreparation, boundSessionRepositoryAuthorityCurrent, captureBoundSessionRepositoryAuthority, isDevelopmentSurface, prepareBoundSessionRepository, rejectUnscopedBoundedWriterDispatch, safeBootstrapDirectory, sessionRepositoryAuthority } from "../lib/bounded-writer-admission.ts";
 import type { NativeReviewCli } from "../lib/native-review-cli.ts";
 
 test("development admission excludes sensitive, config and bookkeeping surfaces structurally", () => {
 	for (const path of ["README.md", "odd/tasks/feature.md", ".pi/settings.json", "docs/app.ts", ".ssh/app.ts", ".aws/app.ts", ".gnupg/app.ts", "credentials/app.ts", "tokens/app.ts", "secrets/app.ts", "vite.config.ts", ".env", "private.key"]) assert.equal(isDevelopmentSurface(path), false, path);
 	for (const path of ["src/app.ts", "lib/core.go", "tests/feature.test.ts", "src/**/*"]) assert.equal(isDevelopmentSurface(path), true, path);
+});
+
+test("structured writer surfaces are authoritative and name invalid entries", () => {
+	const launch = { agent: "worker", task: "Implement.\n## Allowed edit surfaces\n.", context: "## Allowed edit surfaces\nother/file.ts" };
+	assert.equal(rejectUnscopedBoundedWriterDispatch({ ...launch, allowed_edit_surfaces: ["src/**/*.ts", "docs/with space.md"] }), undefined);
+	assert.match(rejectUnscopedBoundedWriterDispatch({ ...launch, allowed_edit_surfaces: ["src/app.ts", "../outside.ts"] })?.reason ?? "", /allowed_edit_surfaces.*\.\.\/outside\.ts/);
+	assert.match(rejectUnscopedBoundedWriterDispatch({ ...launch, task: "## Allowed edit surfaces\nsrc/app.ts", allowed_edit_surfaces: [] })?.reason ?? "", /allowed_edit_surfaces/);
 });
 
 test("authority capture is synchronous and retains root/common-dir across misses", () => {
