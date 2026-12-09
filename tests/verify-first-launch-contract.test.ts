@@ -450,25 +450,11 @@ test("T16: the verify handoff names probe command forms and the scratch location
 	], "verify handoff");
 });
 
-// T17b (L42): preparation for an understood inline write stays inline, but
-// discovery cannot evade the evidence budget merely because a write is planned.
-test("T17b: inline-write preparation is distinct from discovery", () => {
-	const core = read("assets/orchestrator.md");
-	const rule = core.split("\n").find((line) => line.includes("**Evidence-budget rule**"));
-	assert.ok(rule, "Evidence-budget rule is missing");
-	assert.match(rule, /Exempt only preparation for an understood inline write, not discovery/);
-	assert.match(rule, /cumulative discovery each batch, never reset/);
-	assert.match(core, /No explore, worker, or verifier unless a trigger fires/);
-});
-
-test("T17: the always-on Explore step delegates exploration only for a map the parent needs", () => {
+test("T17: the always-on Explore step describes when summaries are useful", () => {
 	for (const persona of ["gentleman", "neutral"] as const) {
 		const prompt = __testing.buildGentlePrompt(persona, scratch, ["read"]);
 		const step = prompt.split("\n").find((line) => line.startsWith("2. **Explore.**"));
 		assert.ok(step, "ODD step 2 Explore is missing");
-		containsAll(step, [
-			"Do not delegate exploration of files you will read anyway to work inline",
-			"explore only for a map you need to decide or route",
-		], "ODD Explore step");
+		assert.ok(step.includes("Delegate exploration when it is broad enough that a summary is worth more than the raw reads in this context."));
 	}
 });

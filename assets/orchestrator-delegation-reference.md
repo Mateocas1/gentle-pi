@@ -45,8 +45,7 @@ Progress is published automatically from the todo list: never call `orchestrator
 
 | Action | Direct inline | Delegated direct worker |
 |--------|---------------|-------------------------|
-| Read to decide/verify within the cumulative evidence budget (one parallel batch: at most 3 calls, ~10k tokens) | ✅ | — |
-| Read to explore/understand beyond the evidence budget | — | ✅ one narrow explorer (handoff of at most ~2k tokens, `path:line` evidence) |
+| Read for exploration | ✅ targeted reads | ✅ one narrow explorer for broad exploration |
 | Read as preparation for writing | ✅ for understood inline work | ✅ together with the delegated write |
 | Write a small task (one understood change, any number of files) | ✅ | — |
 | Write a large task with no Writer rule reason | ✅ following the logbook | — |
@@ -67,11 +66,10 @@ Once a trigger fires, the parent MUST delegate through the best available subage
 
 The canonical Writer rule under Delegation Triggers overrides this general runtime preference.
 
-1. **Evidence-budget rule**: when the reading exceeds the evidence budget, launch the closest read-only mapping subagent with fresh context and a narrow mapping task that returns a handoff of at most ~2k tokens with `path:line` evidence. Route generic exploration first to the installed package-owned `gentle-ai-explore`; if missing or unusable, use native `Agent` with the same read-only mapping task and report the fallback.
-2. **Writer rule**: follow the canonical Writer rule under Delegation Triggers.
-3. **Incident rule**: after wrong `cwd`, accidental repository/worktree mutation, failed merge recovery, confusing test command, or environment workaround, stop and diagnose the incident separately before resuming.
-4. **Context backstop**: when the runtime signals the context backstop, pause and delegate the next unit that needs several steps instead of silently continuing monolithically; single small edits stay inline.
-5. **Verification rule** (gentle-pi#661/#662, RDD-aware): the normative on/off/unknown routing, the native risk tier table, and the writer `## Verification` contract live in `orchestrator-verification.md`; load it when this rule fires or a delegated writer returns.
+1. **Writer rule**: follow the canonical Writer rule under Delegation Triggers.
+2. **Incident rule**: after wrong `cwd`, accidental repository/worktree mutation, failed merge recovery, confusing test command, or environment workaround, stop and diagnose the incident separately before resuming.
+3. **Context backstop**: when the runtime signals the context backstop, pause and delegate the next unit that needs several steps instead of silently continuing monolithically; single small edits stay inline.
+4. **Verification rule** (gentle-pi#661/#662, RDD-aware): the normative on/off/unknown routing, the native risk tier table, and the writer `## Verification` contract live in `orchestrator-verification.md`; load it when this rule fires or a delegated writer returns.
 
 ### Work Routing Ladder
 
@@ -83,11 +81,11 @@ Use inline execution when the task is small by the always-on Task Size section: 
 
 #### 2. Simple Delegation
 
-Delegate when a mechanism's own trigger fires, within the ODD workflow: understanding an unfamiliar module beyond the evidence budget (explore), implementing a unit with a Writer rule reason (writer), or checking a high-risk change (independent verifier).
+Delegate when a mechanism's own trigger fires, within the ODD workflow: implementing a unit with a Writer rule reason (writer), or checking a high-risk change (independent verifier).
 
 Use the configured subagent runtime when available. Prefer the `subagent_*` tools (`subagent_run`, status/result helpers) when the Pi Subagents extension is installed, because they run the user's configured project/global subagent definitions and preserve history/background behavior.
 
-For bounded writes, follow the canonical Writer rule under Delegation Triggers.
+For bounded writes, follow the canonical Writer rule under Delegation Triggers. Route generic exploration first to the installed package-owned `gentle-ai-explore`; if missing or unusable, use native `Agent` with the same read-only mapping task and report the fallback. If neither can do the task, keep exploration inline.
 
 <!-- gentle-pi:background-subagents -->
 #### Background Subagent Policy
@@ -107,13 +105,11 @@ When the policy is on and `subagent_run` is available:
 
 Waiting on CI, a build, or a server is not delegation: use `bash_background` with the wait inside the command and end the turn. Never `sleep`, poll, or spend a subagent to wait.
 
-For generic mapping, follow the Evidence-budget rule in the delegation card.
-
 The canonical Writer rule under Delegation Triggers overrides the general runtime preference above.
 
-Delegate generic verification that executes or delegates commands per the RDD-aware Verification rule (trigger 3 under Delegation Triggers, gentle-pi#661) -- the normative on/off/unknown routing lives in `orchestrator-verification.md`, not here: the bounded writer always self-verifies via `## Verification`; a named high-risk item also requires `gentle-ai-verify` (or the native `Agent` fallback, with the same read-only verification constraints, exact parent-authorized commands, and fallback reporting). When RDD is on or unknown, use the `gentle_review` `assess` plan and named `escalate` item; validated off does not require assessment (gentle-pi#662). `## Known environmental failures`: `gentle-ai-worker`'s Verification contract. The change's own focused test and suite run inline. Separate exploration stays reserved for when the parent needs the map to decide or route; reading that prepares a write belongs with the writer making the change, consistent with the Delegation Rules table above.
+Delegate generic verification that executes or delegates commands per the RDD-aware Verification rule (trigger 3 under Delegation Triggers, gentle-pi#661) -- the normative on/off/unknown routing lives in `orchestrator-verification.md`, not here: the bounded writer always self-verifies via `## Verification`; a named high-risk item also requires `gentle-ai-verify` (or the native `Agent` fallback, with the same read-only verification constraints, exact parent-authorized commands, and fallback reporting). When RDD is on or unknown, use the `gentle_review` `assess` plan and named `escalate` item; validated off does not require assessment (gentle-pi#662). `## Known environmental failures`: `gentle-ai-worker`'s Verification contract. The change's own focused test and suite run inline. Reading that prepares a write belongs with the writer making the change.
 
-For delegation other than a large task's bounded writes, use the generic fallback: if `subagent_*` tools are unavailable, fall back to Pi's native `Agent` tool in the current runtime; never fall back to an external pane, terminal, session, window, or remote worker. The delegation trigger remains mandatory. If no delegation mechanism is available, stop the complex work and tell the user instead of silently continuing inline.
+For delegation other than a large task's bounded writes, use the generic fallback: if `subagent_*` tools are unavailable, fall back to Pi's native `Agent` tool in the current runtime; never fall back to an external pane, terminal, session, window, or remote worker. If no delegation mechanism is available for required delegation, stop the affected work and tell the user instead of silently continuing inline.
 
 #### Pi Subagent Model Routing
 
@@ -133,11 +129,11 @@ Large task pattern (no Writer rule reason; with one, one bounded worker per unit
 parent clarifies and checks git → parent edits inline following the logbook → focused test and suite inline → parent reports
 ```
 
-Add agents only where a mechanism's own trigger fires.
+Add agents only when the applicable mechanism calls for them.
 
 ### Canonical Lightweight Workflows
 
-Bugfix with unfamiliar flow (understanding exceeds the evidence budget):
+Bugfix that benefits from a map:
 
 ```text
 parent git/status + clarify → explorer maps flow/files → worker implements authorized fixes + tests → focused verification → parent reports

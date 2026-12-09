@@ -266,7 +266,7 @@ test("AC4/S4: the normative verification rule text is unchanged by the review pr
 });
 
 test("S1: the small path stays inline and no lazy surface keeps the size-based writer route", () => {
-	assert.ok(core.includes("No explore, worker, or verifier"), "small path must stay inline");
+	assert.ok(core.includes("No worker or verifier unless a trigger fires"), "small path must stay inline");
 	assert.ok(!delegation.includes("| Write a large (tracked) task | — | ✅ one writer per task |"), "delegation table keeps the size-based writer row");
 	assert.ok(delegation.includes("| Write a large task with no Writer rule reason | ✅ following the logbook | — |"), "delegation table must route a reasonless large task inline");
 	assert.ok(!delegation.includes("implementing a large tracked task (writer)"), "Simple Delegation keeps the size-based writer route");

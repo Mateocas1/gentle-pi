@@ -70,6 +70,10 @@ test("the ODD steps, phase reporting, and resume lines come from the mirrored ro
 	assert.equal(expected.length, 9);
 	assert.equal(__testing.readMirroredOddProtocolSteps(), expected.join("\n"));
 	const projected = [...expected];
+	projected[1] = projected[1].replace(
+		"Do not delegate exploration of files you will read anyway to work inline; explore only for a map you need to decide or route.",
+		"Delegate exploration when it is broad enough that a summary is worth more than the raw reads in this context.",
+	);
 	projected[6] = projected[6].replace(" Run authorized in-scope steps. Work through failures with a permitted route.", "");
 	assert.ok(renderPrimaryPrompt().includes(`Every request enters it unasked: apply it, in this order:\n${projected.join("\n")}\n\nHarness principles:`));
 	assert.ok(routing.includes(`${expected[6]}\n\n${expected[7]}\n\n${expected[8]}`), "the bundle separates step 7, phase reporting, and resume with blank lines");

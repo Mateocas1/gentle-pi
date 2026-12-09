@@ -123,8 +123,7 @@ test("delegation overlay's Verification rule is RDD-aware", () => {
 	assert.match(delegation, /\*\*Verification rule\*\*.*RDD-aware/);
 });
 
-test("delegation overlay reserves separate exploration for parent routing decisions", () => {
-	assert.match(delegation, /exploration stays reserved for when the parent needs the map to decide or route/i);
+test("reading that prepares a write goes with its writer", () => {
 	assert.match(delegation, /reading that prepares a write belongs with the writer/i);
 });
 

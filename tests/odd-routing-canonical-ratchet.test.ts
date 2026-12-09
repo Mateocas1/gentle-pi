@@ -64,7 +64,7 @@ const ANCHORS: readonly RoutingAnchor[] = [
 		label: "triggers hold only when their condition truly holds",
 		canonical: "Each trigger holds only when its condition truly holds, and only then is it mandatory, not advisory; no trigger holds by default, and when in doubt work inline.",
 		mirrors: [
-			{ surface: DELEGATION, includes: "Each trigger holds only when its condition truly holds; none holds by default. Inline stays within the evidence budget." },
+			{ surface: DELEGATION, includes: "Each trigger holds only when its condition truly holds; none holds by default." },
 			{ surface: EXTENSION, includes: "No trigger holds by default and, when in doubt, work inline" },
 		],
 	},
@@ -81,25 +81,6 @@ const ANCHORS: readonly RoutingAnchor[] = [
 		mirrors: [
 			{ surface: DELEGATION, includes: "executing past a fired trigger inline is a routing defect even if the work succeeds" },
 			{ surface: EXTENSION, includes: "executing past a fired trigger inline is a routing defect even if the work succeeds" },
-		],
-	},
-	{
-		label: "mapping trigger when understanding exceeds the evidence budget",
-		canonical: "**Mapping trigger:** when understanding exceeds the inline batch budget",
-		// gentle-ai#5139 replaced the 4-file count with the evidence budget;
-		// gentle-ai#5218 scoped it to understanding (gentle-shell#1494).
-		mirrors: [
-			{ surface: DELEGATION, includes: "**Mapping trigger (Evidence-budget rule):** read inline only when the evidence fits one parallel batch of at most 3 calls" },
-			{ surface: CORE, includes: "**Evidence-budget rule** — understanding needs more than one read batch" },
-		],
-	},
-	{
-		// S9 canon change: exploration never reads files an inline write reads anyway.
-		label: "never explore to read files an inline write reads anyway",
-		canonical: "Never explore to read files you will read anyway before writing inline.",
-		mirrors: [
-			{ surface: DELEGATION, includes: "Preparation for an already understood inline write stays inline, not further discovery." },
-			{ surface: CORE, includes: "Exempt only preparation for an understood inline write, not discovery" },
 		],
 	},
 	{

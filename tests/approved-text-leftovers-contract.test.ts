@@ -56,26 +56,12 @@ test("PD-57: the gentleman Rioplatense rule renders once, in the persona bullet"
 	}
 });
 
-test("PD-81: every always-on and lazy statement of the evidence budget uses the runtime's lookup number", () => {
-	const runtime = read("lib/exploration-budget.ts");
-	const limit = /request\.lookups <= (\d+)/.exec(runtime)?.[1];
-	assert.equal(limit, "3", "the runtime notifies after more than 3 tracked lookups");
-	const organic = render("gentleman", "organic");
-	assert.ok(organic.includes(`more than one read batch or >${limit} lookups`), "the rendered core states the runtime number");
-	const fullDelegation = render("gentleman", "full-delegation");
-	assert.ok(fullDelegation.includes(`or more than ${limit} lookups → one \`gentle-ai-explore\``), "the full-delegation Explore mechanism states the runtime number");
-	for (const [label, text] of [
-		["rendered organic prompt", organic],
-		["rendered full-delegation prompt", fullDelegation],
-		["orchestrator-delegation.md", read("assets/orchestrator-delegation.md")],
-		["gentle-ai skill", read("skills/gentle-ai/SKILL.md")],
-		["readme reference", read("docs/readme-reference.md")],
-	] as const) {
-		assert.ok(!text.includes("~5 sequential lookups"), `${label} must not keep the old ~5 number`);
+test("both primary prompt modes explain when an exploration summary is useful", () => {
+	for (const mode of ["organic", "full-delegation"] as const) {
+		const prompt = render("gentleman", mode);
+		assert.equal(prompt.split("Delegate exploration when it is broad enough that a summary is worth more than the raw reads in this context.").length, 2);
+		assert.doesNotMatch(prompt, /evidence-budget rule|(?:more than |>)[0-9]+ lookups|exploration budget:/i);
 	}
-	assert.ok(read("assets/orchestrator-delegation.md").includes(`When understanding needs more or over ${limit} lookups, delegate one explorer`));
-	assert.ok(read("skills/gentle-ai/SKILL.md").includes(`When understanding needs more reading or more than ${limit} lookups, delegate one explorer`));
-	assert.ok(read("docs/readme-reference.md").includes(`or more than ${limit} lookups |`));
 });
 
 test("PD-74: skill-resolution fallback values are scoped to non-package agents", () => {

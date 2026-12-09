@@ -156,9 +156,9 @@ test("X4: the README reference and the gentle-ai skill name the explorer that ex
 		assert.doesNotMatch(text, /scout|context-builder/, "a text still names an agent that does not exist");
 		assert.ok(text.includes("gentle-ai-explore"));
 	}
-	assert.ok(readme.includes("Launch the package-owned `gentle-ai-explore`"));
+	assert.ok(readme.includes("Prefer `gentle-ai-explore`"));
 	assert.ok(readme.includes("`gentle-ai-explore` saves parent context by compressing broad exploration."));
-	assert.ok(skill.includes("clarify → gentle-ai-explore when the evidence budget is exceeded → inline"));
+	assert.ok(skill.includes("Delegate exploration to `gentle-ai-explore` when it is broad enough that a summary is worth more than the raw reads in this context."));
 });
 
 test("X5: the large task pattern label matches its inline diagram", () => {

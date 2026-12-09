@@ -171,7 +171,7 @@ test("S3: both modes keep the canonical authorized-work boundary and a legitimat
 	}
 });
 
-test("S8: the organic render still carries the mirrored steps unprojected", () => {
+test("S8: the organic render keeps the mirrored task classification and execution route", () => {
 	const organic = render("organic");
 	assert.match(organic, /4\. \*\*Classify\.\*\* Size the task by the orchestrator's Task Size section; its criteria and resume test alone decide small or large, and small work follows its small path\./);
 	assert.match(organic, /when in doubt, work inline/);

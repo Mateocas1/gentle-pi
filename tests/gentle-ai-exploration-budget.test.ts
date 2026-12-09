@@ -7,7 +7,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { createGentleAiExtension } from "../extensions/gentle-ai.ts";
 
 type Handler = (event: any, ctx: ExtensionContext) => any;
-function fixture(t: TestContext, child = false, extraEnv: Record<string, string> = {}) {
+function fixture(t: TestContext, extraEnv: Record<string, string> = {}) {
 	const cwd = mkdtempSync(join(tmpdir(), "exploration-budget-"));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
 	const handlers = new Map<string, Handler>();
@@ -22,7 +22,7 @@ function fixture(t: TestContext, child = false, extraEnv: Record<string, string>
 	createGentleAiExtension({
 		nativeReviewCli: null,
 		contextBackstopMeasure: { minIntervalMs: 0 },
-		processEnv: { GENTLE_PI_CONFIG_HOME: join(cwd, "config"), GENTLE_PI_AGENTS_CHILD: child ? "1" : "0", ...extraEnv },
+		processEnv: { GENTLE_PI_CONFIG_HOME: join(cwd, "config"), GENTLE_PI_AGENTS_CHILD: "0", ...extraEnv },
 		resolveTelemetryTriggerBinary: () => "/usr/bin/true", telemetryTriggerSpawn: (() => undefined) as never,
 	})(pi);
 	const ctx = { cwd, hasUI: false, mode: "interactive", ui: { notify() {} },
@@ -38,115 +38,37 @@ function fixture(t: TestContext, child = false, extraEnv: Record<string, string>
 		results.push({ event, original });
 		return handlers.get("tool_result")!(event, ctx);
 	};
-	return { handlers, ctx, messages, results, start, call, result };
+	return { ctx, messages, results, start, call, result };
 }
 
-test("primary result notice preserves the payload and survives turns but resets on the next request", async (t) => {
+test("crossing the former exploration lookup and byte thresholds does not inject a message", async (t) => {
 	const f = fixture(t);
 	await f.start();
-	for (let i = 0; i < 3; i++) {
-		await f.call(String(i));
-		assert.equal(await f.result(String(i)), undefined);
+	for (let index = 0; index < 4; index++) {
+		const id = String(index);
+		await f.call(id);
+		const extra = index === 3 ? { content: [{ type: "text", text: "x".repeat(40_001) }] } : {};
+		assert.equal(await f.result(id, "read", extra), undefined);
 	}
-	await f.call("3");
-	assert.equal(await f.result("3"), undefined, "the threshold result has no patch");
-	assert.equal(f.messages.length, 1);
-	assert.equal(f.messages[0].message.customType, "gentle-pi.exploration-budget");
-	assert.deepEqual(f.messages[0].message.details, { lookups: 4, textBytes: 32 });
-	assert.match(f.messages[0].message.content, /Exploration budget:/);
-	assert.match(f.messages[0].message.content, /runtime context.*not a new user request/i);
-	assert.deepEqual(f.messages[0].options, { deliverAs: "steer", triggerTurn: true });
-	await f.call("4");
-	assert.equal(await f.result("4"), undefined);
-	assert.equal(f.messages.length, 1);
-	for (const { event, original } of f.results) assert.deepEqual(event, original);
-	await f.start();
-	await f.call("5");
-	assert.equal(await f.result("5"), undefined);
-});
-
-test("both backstops compose on the same result without changing its metadata", async (t) => {
-	const f = fixture(t);
-	await f.start();
-	for (let i = 0; i < 3; i++) { await f.call(String(i)); await f.result(String(i)); }
-	(f.ctx as any).getContextUsage = () => ({ tokens: 160_000, contextWindow: 1_000_000 });
-	await f.call("3");
-	const patch = await f.result("3");
-	assert.deepEqual(patch.content[0], { type: "text", text: "original" });
-	assert.equal(patch.content.length, 2);
-	assert.match(patch.content[1].text, /Context backstop:/);
-	assert.equal(f.messages.length, 1);
-	assert.match(f.messages[0].message.content, /Exploration budget:/);
-	assert.deepEqual(f.messages[0].options, { deliverAs: "steer", triggerTurn: true });
-	assert.deepEqual(f.results.at(-1).event, f.results.at(-1).original);
-	assert.deepEqual(patch.structuredContent, { opaque: true });
-	assert.equal("details" in patch, false);
-	assert.equal("isError" in patch, false);
-});
-
-test("parallel nested results emit one independent context message and keep their envelopes untouched", async (t) => {
-	const f = fixture(t);
-	await f.start();
-	await f.call("p", "codemode");
-	const tool = "mcp__codegraph__codegraph_query";
-	for (let i = 0; i < 4; i++) await f.call(`p/${i}`, tool, { parentToolCallId: "p" });
-	const results = await Promise.all(Array.from({ length: 4 }, (_, i) => f.result(`p/${i}`, tool, { parentToolCallId: "p" })));
-	assert.deepEqual(results, [undefined, undefined, undefined, undefined]);
-	assert.equal(f.messages.length, 1);
-	assert.match(f.messages[0].message.content, /Exploration budget:/);
-	assert.deepEqual(f.messages[0].options, { deliverAs: "steer", triggerTurn: true });
+	assert.deepEqual(f.messages, []);
 	for (const { event, original } of f.results) assert.deepEqual(event, original);
 });
 
-test("an idle session never receives a notice that could start a new agent run", async (t) => {
-	const f = fixture(t);
-	await f.start();
-	(f.ctx as any).isIdle = () => true;
-	for (let i = 0; i < 4; i++) { await f.call(String(i)); assert.equal(await f.result(String(i)), undefined); }
-	assert.equal(f.messages.length, 0);
-	for (const { event, original } of f.results) assert.deepEqual(event, original);
+test("the measured context backstop still appends its notice to the tool result", async (t) => {
+	for (const mode of ["organic", "full-delegation"]) {
+		const f = fixture(t, { GENTLE_PI_ORCHESTRATOR_MODE: mode });
+		await f.start();
+		(f.ctx as any).getContextUsage = () => ({ tokens: 160_000, contextWindow: 1_000_000 });
+		await f.call("read");
+		const patch = await f.result("read");
+		assert.deepEqual(patch.content[0], { type: "text", text: "original" });
+		assert.equal(patch.content.length, 2);
+		assert.match(patch.content[1].text, /Context backstop:/);
+		assert.match(patch.content[1].text, mode === "organic" ? /state checks stay inline/ : /keep only state checks in this context/);
+		assert.deepEqual(patch.structuredContent, { opaque: true });
+		assert.equal("details" in patch, false);
+		assert.equal("isError" in patch, false);
+		assert.deepEqual(f.results[0].event, f.results[0].original);
+		assert.deepEqual(f.messages, []);
+	}
 });
-
-test("aborted results cannot contribute or carry a notice", async (t) => {
-	const f = fixture(t);
-	await f.start();
-	for (let i = 0; i < 3; i++) { await f.call(String(i)); await f.result(String(i)); }
-	await f.call("aborted");
-	(f.ctx as any).signal = AbortSignal.abort();
-	assert.equal(await f.result("aborted"), undefined);
-	(f.ctx as any).signal = undefined;
-	await f.call("fourth");
-	assert.equal(await f.result("fourth"), undefined);
-	assert.match(f.messages[0].message.content, /Exploration budget:/);
-});
-
-test("child sessions and stale calls cannot contribute to a new primary request", async (t) => {
-	const child = fixture(t, true);
-	await child.start();
-	for (let i = 0; i < 4; i++) { await child.call(String(i)); assert.equal(await child.result(String(i)), undefined); }
-	const f = fixture(t);
-	await f.start();
-	await f.call("old");
-	await f.start();
-	assert.equal(await f.result("old"), undefined);
-	for (let i = 0; i < 3; i++) { await f.call(String(i)); assert.equal(await f.result(String(i)), undefined); }
-	await f.call("new");
-	assert.equal(await f.result("new"), undefined);
-	assert.match(f.messages[0].message.content, /Exploration budget:/);
-});
-
-// full-delegation-mode-conflicts S5: the hook hands both notices the session's mode, so a full delegation session is
-// never told to keep a write inline. The organic texts are pinned by the tests above.
-test("S5: in full delegation mode both notices drop their inline wording through the real hook", async (t) => {
-	const f = fixture(t, false, { GENTLE_PI_ORCHESTRATOR_MODE: "full-delegation" });
-	await f.start();
-	for (let i = 0; i < 3; i++) { await f.call(String(i)); await f.result(String(i)); }
-	(f.ctx as any).getContextUsage = () => ({ tokens: 160_000, contextWindow: 1_000_000 });
-	await f.call("3");
-	const patch = await f.result("3");
-	assert.match(patch.content[1].text, /Context backstop:.*keep only state checks in this context\./);
-	assert.doesNotMatch(patch.content[1].text, /stays? inline/);
-	assert.match(f.messages[0].message.content, /Reading that prepares a writer belongs in that writer's prompt\./);
-	assert.doesNotMatch(f.messages[0].message.content, /inline write/);
-});
-

@@ -400,7 +400,7 @@ test("lazy skill discovery selects and delegates from the effective view with a 
 
 test("core-alone: load-bearing direct-delegation tokens remain without lazy union", () => {
 	const core = readRealAsset("orchestrator.md");
-	assert.match(core, /Evidence-budget rule/);
+	assert.match(core, /\*\*Explore\*\* — see ODD step 2/);
 	assert.match(core, /Writer rule/);
 	assert.match(core, /Incident rule/);
 	assert.match(core, /Verification rule/);

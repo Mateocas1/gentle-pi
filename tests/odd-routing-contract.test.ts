@@ -387,10 +387,10 @@ test("ODD defaults to applicable test-first without chat or TUI activation", () 
 // once its condition truly holds; none holds by default, inline when in doubt.
 test("delegation triggers are behavioral in the lazy canonical port and the always-on ODD step", () => {
 	for (const clause of [
-		"Each trigger holds only when its condition truly holds; none holds by default. Inline stays within the evidence budget.",
+		"Each trigger holds only when its condition truly holds; none holds by default.",
 		"stop and delegate through the runtime's subagent mechanism before continuing",
 		"executing past a fired trigger inline is a routing defect even if the work succeeds",
-		"**Mapping trigger",
+		"**Explore:**",
 		"**Writer trigger",
 		"**Preparation trigger:**",
 		"**Context backstop:**",
@@ -418,7 +418,7 @@ test("delegation triggers are behavioral in the lazy canonical port and the alwa
 test("core and lazy canonical trigger lists agree in numbering and semantics", () => {
 	for (const entry of [
 		"1. **Ask**",
-		"2. **Evidence-budget rule**",
+		"2. **Explore**",
 		"3. **Verification rule**",
 		"4. **Track**",
 		"5. **Writer rule**",
@@ -429,7 +429,7 @@ test("core and lazy canonical trigger lists agree in numbering and semantics", (
 	}
 	for (const entry of [
 		"1. **Ask:**",
-		"2. **Mapping trigger (Evidence-budget rule):**",
+		"2. **Explore:**",
 		"3. **Verification rule**",
 		"4. **Track:**",
 		"5. **Writer trigger (Writer rule):**",
@@ -448,28 +448,10 @@ test("core and lazy canonical trigger lists agree in numbering and semantics", (
 	}
 });
 
-// Evidence-budget rule (gentle-shell#1587, measured in gentle-ai#5139): every
-// routing surface states the same numbers, and the retired file-count and
-// tool-call triggers are gone from all of them.
-test("evidence-budget numbers agree across routing surfaces and retired triggers are gone", () => {
-	const surfaces: Record<string, string> = {
-		"assets/orchestrator.md": core,
-		"assets/orchestrator-delegation.md": delegation,
-		"skills/gentle-ai/SKILL.md": read("skills/gentle-ai/SKILL.md"),
-	};
-	for (const [path, text] of Object.entries(surfaces)) {
-		containsAll(text, [
-			"**Evidence-budget rule**",
-			"at most 3 calls",
-			"~10k tokens",
-			"at most ~2k tokens",
-			"`path:line`",
-			"Context backstop",
-		]);
-		assert.doesNotMatch(text, /4-file rule|20 tool calls|5 exploratory (?:file )?reads/, `${path} keeps a retired trigger`);
-	}
-	for (const agent of ["assets/agents/gentle-ai-explore.md", "assets/agents/gentle-ai-verify.md"]) {
-		containsAll(read(agent), ["at most ~2k tokens", "`path:line`"]);
+test("routing surfaces do not treat read counts as a delegation trigger", () => {
+	for (const text of [core, delegation, read("skills/gentle-ai/SKILL.md")]) {
+		assert.doesNotMatch(text, /evidence-budget rule|(?:over |more than |>)3 lookups/i);
+		assert.match(text, /Context backstop/);
 	}
 });
 
