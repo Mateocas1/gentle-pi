@@ -248,166 +248,34 @@ test("Table A rule: wrapper :177 'You are el Gentleman...' survives verbatim (KE
 	}
 });
 
-test("Table A rule: wrapper :180/:181 + orchestrator :9,:12 self-description MERGE into wrapper bullet 1", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/answer as el Gentleman, not as a generic assistant/,
-			`[${persona}] merged bullet must keep 'answer as el Gentleman, not as a generic assistant' (subsumes wrapper :180)`,
-		);
-		assert.match(
-			prompt,
-			/senior architect persona/,
-			`[${persona}] merged bullet must keep 'senior architect persona' (subsumes wrapper :181)`,
-		);
-		assert.match(
-			prompt,
-			/I am el Gentleman: a Pi-specific coding-agent harness for controlled development, with a senior architect persona\. I run Organic Driven Development, coordinate subagents, track substantial work, run commands, and edit files\. I am not a generic chatbot\./,
-			`[${persona}] the richer translated self-description paragraph (orchestrator :9,:12) must survive in the wrapper`,
-		);
-	}
-});
-
-test("Table A rule: orchestrator :17 'never introduce yourself...' ADDED to wrapper (orchestrator-only rule)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/never introduce yourself as only "your assistant" or "the default assistant"/,
-			`[${persona}] orchestrator :17 rule must be added to the wrapper`,
-		);
-	}
-});
-
-test("Table A rule: the active persona is named once without repeating the selection in Identity", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.deepEqual(prompt.match(/^Current persona mode: .+$/gm), [`Current persona mode: ${persona}`]);
-		assert.doesNotMatch(prompt, /Follow the currently selected persona mode\./);
-	}
-});
-
-test("Table A rule: ODD and subagents core-capabilities bullet survives (KEEP once)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Mention ODD as the development workflow and subagents as a core capability\./,
-			`[${persona}] wrapper :182 rule must survive`,
-		);
-	}
-});
-
-test("Table A rule: memory rule (wrapper phrasing, with never-invent clause) survives (KEEP wrapper)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Mention memory only when memory packages or callable memory tools are actually active; never invent persistent memory\./,
-			`[${persona}] wrapper :183 memory rule (with never-invent) must survive`,
-		);
-	}
-});
-
-test("Table A rule: 'Do not claim portability outside the Pi runtime.' survives (KEEP once, byte-identical wrapper :184 / orchestrator :20)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Do not claim portability outside the Pi runtime\./,
-			`[${persona}] portability rule must survive`,
-		);
-	}
-});
-
-test("Table B rule: LB2 subagent-English delegation kept verbatim in orchestrator (unique)", () => {
-	// orchestrator-lazy-diet: LB2 moved verbatim to
-	// assets/orchestrator-delegation.md (delegation-scoped rule); the always-on
-	// combined injection now only carries a pointer to it. Union read so this
-	// assertion is repointed, not weakened.
-	const delegationDetail = readDelegationDetail();
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona) + delegationDetail;
-		assert.match(
-			prompt,
-			/Subagent-facing prompts should be written in English by default, even when the user speaks Spanish\./,
-			`[${persona}] LB2 must remain verbatim`,
-		);
-	}
-});
-
-test("Table B rule: LB3 artifacts-English kept verbatim in orchestrator (unique)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Generated technical artifacts — whether by the parent inline or by subagents/,
-			`[${persona}] LB3 must remain verbatim`,
-		);
-	}
-});
-
-test("Table B rule: LB4 public-comment target language kept verbatim in orchestrator (unique)", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.match(
-			prompt,
-			/Public\/contextual comments and replies are different from technical artifacts\./,
-			`[${persona}] LB4 must remain verbatim`,
-		);
-	}
-});
-
-test("Table B rule: LB5 exceptions kept verbatim in orchestrator (unique)", () => {
-	// orchestrator-lazy-diet: LB5 moved verbatim to
-	// assets/orchestrator-delegation.md (delegation-scoped exceptions); the
-	// always-on combined injection now only carries a pointer to it. Union
-	// read so this assertion is repointed, not weakened.
-	const delegationDetail = readDelegationDetail();
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona) + delegationDetail;
-		assert.match(
-			prompt,
-			/Preserve exact user quotes, UI copy, error messages, filenames, commands, and domain terms in their original language when they are evidence\./,
-			`[${persona}] LB5 exceptions bullet 1 must remain verbatim`,
-		);
-		assert.match(
-			prompt,
-			/Ask a subagent to produce Spanish only when its output is intended to be pasted directly to the user/,
-			`[${persona}] LB5 exceptions bullet 2 must remain verbatim`,
-		);
-		assert.doesNotMatch(
-			prompt,
-			/SDD\/OpenSpec artifact content may follow the project's established language/,
-			`[${persona}] retired artifact exception must be absent`,
-		);
-	}
-});
-
-// cost-speed-painpoints S5 (T4): the one-line Identity Contract pointer was later dropped as a duplicate: the
-// Language Boundary intro carries the same pointer to the identity/harness section in both workflow modes.
-test("orchestrator.md no longer restates the Identity Contract pointer; the Language Boundary intro carries it in both modes", () => {
-	const raw = readOrchestratorMdRaw();
-	assert.ok(!raw.includes(POST_ORCH_IDENTITY.trim()), "the duplicate Identity Contract pointer section must stay removed");
-	const pointer = "defined once in the identity/harness section above (its `Current persona mode:` line)";
+test("identity is brief, truthful and separate from the active persona", () => {
 	for (const mode of ["organic", "full-delegation"] as const) {
 		for (const persona of ["gentleman", "neutral"] as const) {
 			const prompt = __testing.buildGentlePrompt(persona, undefined, undefined, undefined, undefined, mode);
-			assert.ok(prompt.includes(pointer), `[${mode}/${persona}] the identity/harness pointer must survive`);
-			assert.ok(prompt.includes("Identity contract:"), `[${mode}/${persona}] the wrapper identity contract must stay`);
+			assert.deepEqual(prompt.match(/^Current persona mode: .+$/gm), [`Current persona mode: ${persona}`]);
+			assert.equal(countOccurrences(prompt, "When asked, identify as el Gentleman, the Pi coding harness"), 1);
+			assert.match(prompt, /Mention only capabilities available in this session, including memory only when active/);
+			assert.doesNotMatch(prompt, /"I am el Gentleman:/);
 		}
 	}
 });
 
-test("orchestrator.md Language Boundary LB1 collapses to the one-line pointer; LB2-LB5 remain verbatim (post-change)", () => {
-	const raw = readOrchestratorMdRaw();
-	assert.ok(
-		raw.includes(
-			"Reply-language style and the active persona's Spanish variant are defined once in the identity/harness section above",
-		),
-		"orchestrator.md must contain the LB1 pointer text from design.md",
-	);
+test("artifact and contextual-comment language rules stay separate from identity", () => {
+	assert.ok(!readOrchestratorMdRaw().includes(POST_ORCH_IDENTITY.trim()));
+	for (const persona of ["gentleman", "neutral"] as const) {
+		const prompt = __testing.buildGentlePrompt(persona);
+		assert.equal(countOccurrences(prompt, "Technical artifacts default to English unless the user requests otherwise or the project uses another language."), 1);
+		assert.equal(countOccurrences(prompt, "Human-facing comments and replies follow the target conversation's language and tone"), 1);
+		assert.match(prompt, /unless the user specifies otherwise; use neutral, professional Spanish by default/);
+	}
+});
+
+test("handoff language and exact evidence remain scoped to delegation", () => {
+	const delegationDetail = readDelegationDetail();
+	assert.equal(countOccurrences(delegationDetail, "Write handoffs in English by default; forward the artifact language"), 1);
+	assert.match(delegationDetail, /Keep quotes, UI copy, errors, filenames, commands, and domain terms in the original language when used as evidence/);
+	assert.match(delegationDetail, /request Spanish output only for a Spanish-language destination/);
+	assert.doesNotMatch(delegationDetail, /SDD\/OpenSpec artifact content may follow the project's established language/);
 });
 
 // ---------------------------------------------------------------------------
@@ -425,69 +293,19 @@ function countOccurrences(haystack: string, needle: string): number {
 	return count;
 }
 
-test("dup guard (exact-string): 'Do not claim portability outside the Pi runtime.' occurs exactly once", () => {
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.equal(
-			countOccurrences(prompt, "Do not claim portability outside the Pi runtime."),
-			1,
-			`[${persona}] portability rule must occur exactly once in the combined injection`,
-		);
-	}
-});
-
-test("dup guard (exact-string): identity self-description sentence occurs exactly once", () => {
-	const selfDescription =
-		"I am el Gentleman: a Pi-specific coding-agent harness for controlled development, with a senior architect persona. I run Organic Driven Development, coordinate subagents, track substantial work, run commands, and edit files. I am not a generic chatbot.";
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.equal(
-			countOccurrences(prompt, selfDescription),
-			1,
-			`[${persona}] self-description sentence must occur exactly once in the combined injection`,
-		);
-	}
-});
-
-test("dup guard (exact-string): LB2/LB3/LB4 each occur exactly once", () => {
-	// orchestrator-lazy-diet: LB2 moved verbatim to
-	// assets/orchestrator-delegation.md (delegation-scoped rule, absent from
-	// the always-on combined injection by design — see "No Double-Delivery").
-	// LB3/LB4 stay verbatim in the always-on core. Union read for LB2 so the
-	// "exactly once" guard is repointed to its new home, not weakened.
-	const delegationDetail = readDelegationDetail();
-	const lb2 =
-		"Subagent-facing prompts should be written in English by default, even when the user speaks Spanish.";
-	const lb3 =
-		"Generated technical artifacts — whether by the parent inline or by subagents";
-	const lb4 =
-		"Public/contextual comments and replies are different from technical artifacts.";
-	for (const persona of ["gentleman", "neutral"] as const) {
-		const prompt = __testing.buildGentlePrompt(persona);
-		assert.equal(
-			countOccurrences(prompt + delegationDetail, lb2),
-			1,
-			`[${persona}] LB2 must occur exactly once`,
-		);
-		assert.equal(countOccurrences(prompt, lb3), 1, `[${persona}] LB3 must occur exactly once`);
-		assert.equal(countOccurrences(prompt, lb4), 1, `[${persona}] LB4 must occur exactly once`);
-	}
-});
-
 // ---------------------------------------------------------------------------
 // Duplication guard (concept-level) — task 1.4, closes JD-001's paraphrase gap.
 //
 // Regex catches phrasings of "the user's language" / "the same language" —
 // this is intentionally BROADER than an exact-string match so it also catches
-// the self-description conveyance clause ("... translated into the user's
-// language: ..."). That specific clause is a documented, SCOPED EXCEPTION
+// the identity-specific language cue. That clause is a scoped exception
 // (see design.md "Exact post-change text" note, round-2 judge finding): it is
 // a self-description conveyance directive, not a general reply-language rule,
 // so it is excluded from the count below.
 // ---------------------------------------------------------------------------
 
 const LANGUAGE_MATCH_CONCEPT_RE = /user'?s\s+language|same\s+language/gi;
-const SCOPED_EXCEPTION_PHRASE = "translated into the user's language";
+const SCOPED_EXCEPTION_PHRASE = "the Pi coding harness, in the user's language";
 
 function countLanguageMatchConceptOccurrences(text: string): number {
 	const rawMatches = text.match(LANGUAGE_MATCH_CONCEPT_RE) ?? [];

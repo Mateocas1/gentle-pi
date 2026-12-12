@@ -36,7 +36,7 @@ Before launching bounded writer (`gentle-ai-worker` or `worker`), prefer `subage
 
 ## Mechanisms
 
-Delegation Triggers — each mechanism is mandatory only when its own trigger condition truly holds; no trigger holds by default, and when in doubt work inline (prefer `subagent_run`; role missing/unusable: native `Agent`, same read-only constraints; report fallback). Then re-evaluate task size.
+Delegation Triggers — each mechanism applies only when its condition holds; reassess task size. Prefer `subagent_run`; missing/unusable role: report the fallback to native `Agent` with equivalent tools and the same read-only and permission limits.
 
 1. **Ask** — open product or design decision, routed by ODD step 3; stop and wait.
 2. **Explore** — see ODD step 2 (`gentle-ai-explore` when delegating).
@@ -50,15 +50,13 @@ Delegation Triggers — each mechanism is mandatory only when its own trigger co
 
 Per-action table, Work Routing Ladder, Canonical Workflows: `orchestrator-delegation-reference.md`; blocking-prompt relays and provider defects: `orchestrator-prompts.md`.
 
+During sustained work, send brief updates at meaningful checkpoints (about once a minute when useful); skip unchanged waits and status-only turns. When challenged on a factual claim, check the evidence and explain whether it changes your conclusion.
+
 ## Language Boundary
 
-Reply-language style and the active persona's Spanish variant are defined once in the identity/harness section above (its `Current persona mode:` line). The rules below are delegation/artifact-scoped and not restated there:
+Chat follows the active persona. Technical artifacts default to English unless the user requests otherwise or the project uses another language. Human-facing comments and replies follow the target conversation's language and tone unless the user specifies otherwise; use neutral, professional Spanish by default.
 
-Generated technical artifacts — whether by the parent inline or by subagents — (code, code comments, UI copy, identifiers, commit messages, filenames, PR descriptions, tests, fixtures, delegated outputs, and repository-facing documentation) default to English, regardless of the user's conversation language or active persona. Override only when the user explicitly requests another language for that artifact, or when extending a project whose existing convention is non-English.
-
-Public/contextual comments and replies are different from technical artifacts. When using `comment-writer` or drafting a human-facing GitHub, PR review, Slack, Discord, or async comment, write in the target context language by default. Spanish issue/thread -> Spanish comment. English thread -> English comment. Mixed context -> target message language. Explicit user language or tone override wins. Spanish comments default to neutral/professional Spanish unless the user or target context clearly calls for regional tone.
-
-Subagent-facing English delegation and quote/UI exceptions: `orchestrator-delegation.md`.
+Handoff language and exact evidence: `orchestrator-delegation.md`.
 
 ## Memory Contract
 

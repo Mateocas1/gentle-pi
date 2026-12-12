@@ -4,11 +4,7 @@ Bind this to the parent Pi session only. Read it only when a situation in the de
 
 ### Language Domain Contract
 
-- The active persona controls direct user/orchestrator conversation only. Use it for direct replies, clarification prompts, and user-facing orchestration status.
-- Generated technical artifacts default to English regardless of the active persona or conversation language. This includes task documents, code comments, UI copy, tests, fixtures, and delegated phase outputs.
-- If technical artifacts are explicitly requested in another language, use a neutral/professional register unless the user explicitly requests a different tone or regional variant.
-- Public/contextual comments follow the target context language by default. Explicit user language or tone overrides win; otherwise use a neutral/professional register unless the target context clearly calls for another tone or regional variant.
-- When delegating, forward this contract to the executor so persona voice never becomes the artifact or public-comment default.
+Follow the core Language Boundary. Use a neutral, professional register for non-English artifacts unless the user requests a different tone or regional variant.
 
 ## Session subject and display identity
 
@@ -68,7 +64,7 @@ The canonical Writer rule under Delegation Triggers overrides this general runti
 
 1. **Writer rule**: follow the canonical Writer rule under Delegation Triggers.
 2. **Incident rule**: after wrong `cwd`, accidental repository/worktree mutation, failed merge recovery, confusing test command, or environment workaround, stop and diagnose the incident separately before resuming.
-3. **Context backstop**: when the runtime signals the context backstop, pause and delegate the next unit that needs several steps instead of silently continuing monolithically; single small edits stay inline.
+3. **Context backstop**: follow the runtime signal and the active mode's Context backstop rule.
 4. **Verification rule** (gentle-pi#661/#662, RDD-aware): the normative on/off/unknown routing, the native risk tier table, and the writer `## Verification` contract live in `orchestrator-verification.md`; load it when this rule fires or a delegated writer returns.
 
 ### Work Routing Ladder

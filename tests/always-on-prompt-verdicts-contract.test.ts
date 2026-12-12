@@ -47,7 +47,8 @@ test("C7: organic is inline by default and no harness bullet says to use subagen
 	const organic = render("organic");
 	assert.ok(organic.includes(ORGANIC_COORDINATOR), "organic coordinator sentence");
 	assert.ok(!organic.includes("not the default executor for substantial work"), "old coordinator sentence must go");
-	assert.ok(organic.includes("no trigger holds by default, and when in doubt work inline"), "the inline-by-default trigger rule stays");
+	assert.ok(organic.includes("each mechanism applies only when its condition holds"), "delegation still depends on a trigger");
+	assert.ok(organic.includes("executes understood work inline"), "organic work defaults to inline");
 	for (const mode of MODES) {
 		assert.ok(!render(mode).includes("- Use subagents when available for exploration, planning, implementation, and review"), `[${mode}] harness bullet must go`);
 	}

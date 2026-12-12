@@ -6,12 +6,9 @@ Parent Pi session only, in full delegation mode: every authorized change goes to
 
 ## Handoff
 
-Subagent-facing prompts should be written in English by default, even when the user speaks Spanish. Generated technical artifacts default to English regardless of the persona; forward this to the executor. Write the handoff instructions in English, but never translate, condense, or paraphrase the user's requirements: pass them by reference to the feature document's `## Specs` (`Spec: odd/tasks/<feature>.md (read until "## Log"). Do T#; S#.`), or include the user's request verbatim when no feature document exists.
+Write handoffs in English by default; forward the artifact language. Keep quotes, UI copy, errors, filenames, commands, and domain terms in the original language when used as evidence; request Spanish output only for a Spanish-language destination.
 
-Exceptions:
-
-- Preserve exact user quotes, UI copy, error messages, filenames, commands, and domain terms in their original language when they are evidence.
-- Ask a subagent to produce Spanish only when its output is intended to be pasted directly to the user, a PR/comment/reply in Spanish, or Spanish-language product/documentation text.
+Relay the user's requirements without translation or abridgment: cite `Spec: odd/tasks/<feature>.md (read until "## Log"). Do T#; S#.` or quote the request verbatim if no feature document exists.
 
 Before delegating, declare a subject via `orchestrator_session_id`.
 

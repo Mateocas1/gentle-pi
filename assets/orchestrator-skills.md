@@ -28,13 +28,7 @@ If any subagent reports a fallback instead of `paths-injected`, treat it as an o
 
 ### Parent execution
 
-When the parent executes work itself that a resolved skill covers (Work
-Routing Ladder tier 1), it follows the same read discipline as a delegated
-subagent: read the exact indexed `SKILL.md` in this session before acting,
-and let the skill's declared `## Output Contract` shape the result, so the
-reply carries the same contract markers applying the skill directly would
-produce. If the indexed path is unreadable, proceed unskilled. Never present
-contract markers without the in-session read.
+When a resolved skill covers the parent's own work, read the exact indexed `SKILL.md` in this session before acting. Honor its `## Output Contract` only where consistent with explicit user instructions and higher-level constraints. If the indexed path is unreadable, proceed unskilled. Never present contract markers without the in-session read.
 
 ## Intent-Driven Skill Discovery
 

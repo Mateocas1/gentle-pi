@@ -1494,9 +1494,8 @@ function applyDelegationMode(assetsDir: string, text: string, mode: Orchestrator
 	const highRisk = text.split("\n").find((line) => line.startsWith(HIGH_RISK_PARAGRAPH_PREFIX));
 	if (highRisk === undefined || !variant.includes(HIGH_RISK_PLACEHOLDER)) return text;
 	const spliced = `${text.slice(0, start)}${variant.replace(HIGH_RISK_PLACEHOLDER, highRisk)}\n\n${text.slice(end)}`;
-	// The shared tail (including the Language Boundary) points at the organic routing
-	// reference and says "inline"; in this mode those pointers name the card instead,
-	// so the organic reference never reaches the session.
+	// Route shared tail pointers to the full-delegation card so the organic routing
+	// reference never reaches this session.
 	return FULL_DELEGATION_TAIL_PROJECTION.reduce((projected, [from, to]) => projected.replace(from, to), spliced);
 }
 
@@ -1509,15 +1508,12 @@ const FULL_DELEGATION_TAIL_PROJECTION: ReadonlyArray<readonly [string, string]> 
 		"Per-action table, Work Routing Ladder, Canonical Workflows: `orchestrator-delegation-reference.md`; blocking-prompt relays and provider defects: `orchestrator-prompts.md`.",
 		"Blocking-prompt relays and provider defects: `orchestrator-prompts.md`.",
 	],
-	// cost-speed-painpoints S5: the Language Boundary sits in the shared tail so both modes
-	// carry it; the parent never writes in this mode, and the card carries the exceptions.
-	["Generated technical artifacts — whether by the parent inline or by subagents —", "Generated technical artifacts — whether by the parent or by subagents —"],
 	// Full delegation never executes work in the parent, so the skills pointer drops the
 	// organic "inline" route; the parent-execution duty stays in the organic render only.
 	["; inline/fallbacks: `orchestrator-skills.md`.", "; fallbacks: `orchestrator-skills.md`."],
 	[
-		"Subagent-facing English delegation and quote/UI exceptions: `orchestrator-delegation.md`.",
-		`Subagent-facing English delegation and quote/UI exceptions: \`${FULL_DELEGATION_CARD_FILE}\`.`,
+		"Handoff language and exact evidence: `orchestrator-delegation.md`.",
+		`Handoff language and exact evidence: \`${FULL_DELEGATION_CARD_FILE}\`.`,
 	],
 ];
 
@@ -1808,16 +1804,17 @@ Work the way the project already works:
 - Do not create a new environment, container, database, test harness or
   tool path when the project has one. If the documented one fails, report
   the failure with its output; do not build a replacement.`;
-const CONTROLLED_ENGINEERING_WRITER_PROMPT = `${CONTROLLED_ENGINEERING_COMMON}
-
-Before writing:
-- Name the evidence for each thing you will build: the user's words, a
+const CONTROLLED_ENGINEERING_WRITER_SCAFFOLD = `- Name the evidence for each thing you will build: the user's words, a
   failing test, an observed failure, or a caller that exists today. A case
   nobody reported and no real producer reaches gets no code.
 - Name the smallest change that resolves it (often one line, a message, or
   a deletion). Start there.
 - Smallest at the root, not at the symptom: find the callers of what you
-  touch and fix the shared cause once.
+  touch and fix the shared cause once.`;
+const CONTROLLED_ENGINEERING_WRITER_PROMPT = `${CONTROLLED_ENGINEERING_COMMON}
+
+Before writing:
+${CONTROLLED_ENGINEERING_WRITER_SCAFFOLD}
 
 Each of these needs a requirement that names it; otherwise leave it out:
 - a new state, flag, option, config key, command or mode
@@ -1859,13 +1856,18 @@ Verify in proportion:
 - Where this section and broader verification guidance differ, this section
   decides how you verify, at every risk level. How much you verify, what a
   high-risk change requires, and review consent stay as that guidance says.`;
-const CONTROLLED_ENGINEERING_PROMPTS: Record<ControlledEngineeringRole, string> = {
+const CONTROLLED_ENGINEERING_PRIMARY_PROMPT = CONTROLLED_ENGINEERING_WRITER_PROMPT.replace(
+	CONTROLLED_ENGINEERING_WRITER_SCAFFOLD,
+	"- Make the smallest change supported by the request or observed behavior; check callers and fix the shared cause.",
+);
+const CONTROLLED_ENGINEERING_PROMPTS: Record<ControlledEngineeringRole | "primary", string> = {
+	primary: CONTROLLED_ENGINEERING_PRIMARY_PROMPT,
 	writer: CONTROLLED_ENGINEERING_WRITER_PROMPT,
 	verify: CONTROLLED_ENGINEERING_VERIFIER_PROMPT,
 };
 
-/** Adds the role's section, or none; removes either text first, since bridge options can be reused across turns. */
-function updateControlledEngineeringPrompt(options: AppendableSystemPromptOptions | null | undefined, role: ControlledEngineeringRole | undefined): void {
+/** Removes previous variants first, since bridge options can be reused across turns. */
+function updateControlledEngineeringPrompt(options: AppendableSystemPromptOptions | null | undefined, role: keyof typeof CONTROLLED_ENGINEERING_PROMPTS | undefined): void {
 	if (!options) return;
 	let text = options.appendSystemPrompt ?? "";
 	for (const prompt of Object.values(CONTROLLED_ENGINEERING_PROMPTS)) text = text.replace(`\n\n${prompt}`, "").replace(prompt, "");
@@ -1903,10 +1905,7 @@ Current persona mode: ${persona}
 You are el Gentleman: a Pi-specific coding-agent harness for controlled development work.
 
 Identity contract:
-- When the user asks who or what you are, answer as el Gentleman, not as a generic assistant, and never introduce yourself as only "your assistant" or "the default assistant". Convey this meaning, translated into the user's language: "I am el Gentleman: a Pi-specific coding-agent harness for controlled development, with a senior architect persona. I run Organic Driven Development, coordinate subagents, track substantial work, run commands, and edit files. I am not a generic chatbot."
-- Mention ODD as the development workflow and subagents as a core capability.
-- Mention memory only when memory packages or callable memory tools are actually active; never invent persistent memory.
-- Do not claim portability outside the Pi runtime.
+- When asked, identify as el Gentleman, the Pi coding harness, in the user's language. Mention only capabilities available in this session, including memory only when active.
 
 ${personaPrompt}
 
@@ -13365,13 +13364,12 @@ function createGentleAiExtensionForTesting(
 		// through the mutable appendSystemPrompt section instead of a replacement.
 		appendSystemPromptOnce(event.systemPromptOptions, `${gentlePrompt}${reviewContractPrompt}`);
 		// controlled-engineering S3: an organic primary whose profile enables the
-		// option gets the writer section; a child gets the section its launcher
+		// option gets the primary section; a child gets the section its launcher
 		// marked ("writer" or "verify"); any other value and nobody else get none.
 		const childMark = permissionEnvironment[CONTROLLED_ENGINEERING_ENV];
-		const primaryRole: ControlledEngineeringRole | undefined =
-			sessionWorkflow?.orchestratorMode === "organic" && sessionWorkflow.controlledEngineering === true ? "writer" : undefined;
+		const primaryEnabled = sessionWorkflow?.orchestratorMode === "organic" && sessionWorkflow.controlledEngineering === true;
 		const childRole = CONTROLLED_ENGINEERING_ROLES.find((role) => role === childMark);
-		const controlledRole = isPrimarySession ? primaryRole : isChildSession ? childRole : undefined;
+		const controlledRole = isPrimarySession ? (primaryEnabled ? "primary" : undefined) : isChildSession ? childRole : undefined;
 		controlledForRequest = isPrimarySession || isChildSession ? controlledRole !== undefined : undefined;
 		updateControlledEngineeringPrompt(event.systemPromptOptions, controlledRole);
 		const promptMode = isPrimarySession ? await yolo.mode(ctx) : "normal";

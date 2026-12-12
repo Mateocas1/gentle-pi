@@ -57,24 +57,32 @@ function registeredTools(): Map<string, Declaration> {
 
 // --- Change 1: the Language Boundary reaches both modes -------------------
 
-const ARTIFACTS_IN_ENGLISH = "(code, code comments, UI copy, identifiers, commit messages, filenames, PR descriptions, tests, fixtures, delegated outputs, and repository-facing documentation) default to English, regardless of the user's conversation language or active persona. Override only when the user explicitly requests another language for that artifact, or when extending a project whose existing convention is non-English.";
-const PUBLIC_COMMENTS = "Public/contextual comments and replies are different from technical artifacts.";
+const ARTIFACTS_IN_ENGLISH = "Technical artifacts default to English unless the user requests otherwise or the project uses another language.";
+const PUBLIC_COMMENTS = "Human-facing comments and replies follow the target conversation's language and tone";
 
 test("S5 change 1: the full delegation primary carries the Language Boundary (technical artifacts default to English)", () => {
 	for (const persona of PERSONAS) {
 		const prompt = render(persona, "full-delegation");
 		assert.match(prompt, /^## Language Boundary$/m, `[${persona}] full delegation lost the Language Boundary heading`);
-		assert.ok(prompt.includes(`Generated technical artifacts — whether by the parent or by subagents — ${ARTIFACTS_IN_ENGLISH}`), `[${persona}] full delegation lost the English-artifacts rule`);
+		assert.ok(prompt.includes(ARTIFACTS_IN_ENGLISH), `[${persona}] full delegation lost the English-artifacts rule`);
 		assert.ok(prompt.includes(PUBLIC_COMMENTS), `[${persona}] full delegation lost the public-comment language rule`);
-		assert.ok(prompt.includes("Subagent-facing English delegation and quote/UI exceptions: `orchestrator-full-delegation-card.md`."), `[${persona}] the pointer must name the card that carries those exceptions`);
+		assert.ok(prompt.includes("Handoff language and exact evidence: `orchestrator-full-delegation-card.md`."), `[${persona}] the pointer must name the card that carries those exceptions`);
 	}
 });
 
 test("S5 change 1 (preserve): organic keeps the Language Boundary byte for byte", () => {
 	const raw = read("orchestrator.md");
 	const section = raw.slice(raw.indexOf("## Language Boundary"), raw.indexOf("\n## ", raw.indexOf("## Language Boundary") + 1));
-	assert.ok(section.includes(`Generated technical artifacts — whether by the parent inline or by subagents — ${ARTIFACTS_IN_ENGLISH}`));
+	assert.ok(section.includes(ARTIFACTS_IN_ENGLISH));
 	for (const persona of PERSONAS) assert.ok(render(persona, "organic").includes(section.trim()), `[${persona}] organic must render the asset's Language Boundary verbatim`);
+});
+
+test("both modes cue progress at meaningful checkpoints and evidence when challenged", () => {
+	for (const mode of MODES) {
+		const prompt = render("gentleman", mode);
+		assert.match(prompt, /send brief updates at meaningful checkpoints .*skip unchanged waits and status-only turns/);
+		assert.match(prompt, /When challenged on a factual claim, check the evidence and explain whether it changes your conclusion/);
+	}
 });
 
 // --- Change 2: writer-only test-first detail leaves the full delegation parent --
@@ -133,7 +141,7 @@ test("S5 change 4: the subagent_run description names what admission rejects", (
 test("S5 change 5: the persistent-memory rule is stated once (Identity), not again in Harness principles", () => {
 	for (const mode of MODES) for (const persona of PERSONAS) {
 		const prompt = render(persona, mode);
-		assert.equal(prompt.split("never invent persistent memory").length - 1, 1, `[${mode}/${persona}] Identity memory rule must stay once`);
+		assert.equal(prompt.split("including memory only when active").length - 1, 1, `[${mode}/${persona}] Identity memory rule must stay once`);
 		assert.ok(!prompt.includes("Never claim persistent memory is available because of this package."), `[${mode}/${persona}] harness duplicate must go`);
 	}
 });
@@ -207,12 +215,12 @@ const PRIMARY_PROMPT_BUDGETS: Record<(typeof MODES)[number], Record<(typeof PERS
 	// directory in every mode and persona; measured organic 24,164/24,416 -> 24,251/24,503 B and full delegation
 	// 22,128/22,380 -> 22,210/22,462 B.
 	// #3631: the flow-agnostic pending-decision-first sentence (+153 B in every mode and persona).
-	organic: { gentleman: 24_358, neutral: 24_610 },
+	organic: { gentleman: 22_414, neutral: 22_666 },
 	// cost-speed P6 (X9): launch form, continue-one-worker rule and the tracking pointer, paid by the motivation
 	// sentence and a duplicate of step 6's verbatim-request rule (22,253/22,425 -> 22,223/22,395 B).
 	// cost-speed P6b: the launch sentence names the same assistant message, the `codemode` route and the sequential
 	// tools (+126 B), paid by tightening five sentences of the same asset (22,131/22,383 -> 22,128/22,380 B).
-	"full-delegation": { gentleman: 22_287, neutral: 22_539 },
+	"full-delegation": { gentleman: 20_607, neutral: 20_859 },
 };
 
 test("S5: the rendered primary prompt fits the lowered per-mode budgets", (t) => {

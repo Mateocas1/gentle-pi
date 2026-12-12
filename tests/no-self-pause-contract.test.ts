@@ -103,7 +103,7 @@ test("T13: budgets hold and the pinned human-control line is untouched", () => {
 	// harness-continuity S3: the canonical Close owns the authorized-work boundary; the local gate now names only a launched
 	// child, an explicit stop, or an open human decision, so the generic terminal license leaves the tracking module.
 	// #3526 (verifier-shared-preparation S13): cost-aware full suite rules (10,308 -> 10,678 B), same as MODULE_BUDGETS.
-	assert.ok(bytes <= 10_678, `orchestrator-tracking.md is ${bytes} B, over its 10,678 B budget`);
+	assert.ok(bytes <= 9_925, `orchestrator-tracking.md is ${bytes} B, over its 9,925 B budget`);
 	assert.ok(core.includes("- Preserve human control: user decisions beat agent momentum."), "core human-control line must stay verbatim");
 	assert.ok(core.includes("4. **Track**") && core.includes("`orchestrator-tracking.md`"), "Track must still load the tracking module");
 });

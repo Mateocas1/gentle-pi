@@ -55,7 +55,7 @@ test("static prompts declare one dynamic Gentle AI RDD ownership boundary", () =
 	assert.ok(!delegation.includes(BOUNDARY), "generic delegation detail must not gain RDD text");
 });
 
-test("rendered parent prompt keeps the RDD boundary while omitting lifecycle mirrors", async () => {
+test("rendered parent prompt keeps the RDD boundary while omitting lifecycle mirrors", async (t) => {
 	const { __testing } = await import("../extensions/gentle-ai.ts");
 	const rendered = __testing.getOrchestratorPrompt();
 	assert.ok(rendered.includes(BOUNDARY));
@@ -73,7 +73,10 @@ test("rendered parent prompt keeps the RDD boundary while omitting lifecycle mir
 		rendered.includes("Receipt-driven development: unknown (native status unavailable)"),
 		"the default render must include the worst-case RDD status line",
 	);
-	assert.ok(Buffer.byteLength(rendered, "utf8") <= 9350, "the rendered parent prompt must stay within the 9,350 B core budget");
+	const normalized = rendered.replace(/(?<=Package assets root: `)[^`]+/, "/fixture/assets");
+	const bytes = Buffer.byteLength(normalized, "utf8");
+	t.diagnostic(`rendered RDD core ${bytes} B with normalized assets root`);
+	assert.ok(bytes <= 8106, `rendered RDD core ${bytes} B exceeds the fixture budget`);
 });
 
 test("static prompts retain ODD and delegated-work guidance without SDD", () => {

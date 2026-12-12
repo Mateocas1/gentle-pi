@@ -91,8 +91,8 @@ test("AC4: each mechanism turns on only by its own trigger and size is re-evalua
 	const triggers = sectionOf(core, "## Mechanisms");
 	for (const clause of [
 		// Writer-rule fix: a trigger holds only when its condition truly holds.
-		"each mechanism is mandatory only when its own trigger condition truly holds",
-		"re-evaluate task size",
+		"each mechanism applies only when its condition holds",
+		"reassess task size",
 		"1. **Ask**",
 		"2. **Explore**",
 		"3. **Verification rule**",
@@ -159,9 +159,9 @@ const MODULE_BUDGETS: Record<string, number> = {
 	// cost-speed P6 (R1): the runtime-admission sentence must name the third admitted route (2+ disjoint writers alone
 	// in one message) or it is false; no rule-free wording elsewhere in the card could pay for it (7,292 -> 7,338 B).
 	// cost-speed P14 (PD-81): the Evidence-budget lookup number matches the runtime notice (7,338 -> 7,326 B).
-	"orchestrator-delegation.md": 7_326,
+	"orchestrator-delegation.md": 5_886,
 	// P5b (C14, X4, X5): no restated worker definition, no nonexistent agents or options (14,800 -> 13,969 B).
-	"orchestrator-delegation-reference.md": 13_969,
+	"orchestrator-delegation-reference.md": 12_388,
 	// harness-continuity S3 F1/F2: the canonical Close owns authorized-work boundaries; the local gate keeps a
 	// launched child, already-decided denial/missing consent/exhausted limit on affected work, a partial stop
 	// scoped to that work, or an open human decision, while unrelated runnable work continues.
@@ -170,7 +170,7 @@ const MODULE_BUDGETS: Record<string, number> = {
 	// cost-speed P6 (X9): Task Size is named as the always-on section, not `orchestrator.md`, so full delegation can load
 	// this module without reaching the organic core (10,324 -> 10,308 B).
 	// #3526 (verifier-shared-preparation S13): cost-aware full suite rules (10,308 -> 10,678 B).
-	"orchestrator-tracking.md": 10_678,
+	"orchestrator-tracking.md": 9_925,
 	// gentle-shell#1731 T3: parallel review protocol; lazy (delegation or high risk only), core and normative rule untouched.
 	// gentle-shell#1731 T11/T12: verify-per-unit timing and the every-S# verify handoff (6,000 -> 6,400 B).
 	// gentle-shell#1731 T15: one end-of-feature verify for same-model inline deliveries (6,400 -> 6,500 B).
@@ -194,7 +194,7 @@ const MODULE_BUDGETS: Record<string, number> = {
 	// cost-speed P6 (L41, L36): the same-turn launch holds in every mode, in one writer-only message, background
 	// being how the units run; paid by dropping the Invariants example (5,428 -> 5,426 B).
 	"orchestrator-writer.md": 5_426,
-	"orchestrator-prompts.md": 13_000,
+	"orchestrator-prompts.md": 5_647,
 };
 
 test("AC7: each delegation module stays under its byte budget and is loaded by its mechanism only", () => {
@@ -246,8 +246,8 @@ test("S11: the default delegation pointer resolves to the lean card and the refe
 		"`## Skills to load before work`",
 		"`orchestrator-verification.md`",
 		"disjoint Allowed edit surfaces",
-		"Subagent-facing prompts should be written in English by default",
-		"technical artifacts default to English",
+		"Write handoffs in English by default; forward the artifact language",
+		"quote the request verbatim",
 		"returns a task id",
 		"`orchestrator-delegation-reference.md`",
 	]) {
@@ -325,7 +325,7 @@ test("T6: each delegation module carries its own clauses and names the modules i
 			"## Parallel review protocol (gentle-shell#1731)",
 		],
 		"orchestrator-writer.md": ["#### Allowed edit surfaces (MANDATORY)", "#### Judgment Day fix dispatch"],
-		"orchestrator-prompts.md": ["### Lossless Blocking Prompts (MANDATORY)", "#### Gentle AI Provider Defect Handoff (MANDATORY)"],
+		"orchestrator-prompts.md": ["### Lossless Blocking Prompts", "#### Gentle AI Provider Defect Handoff (MANDATORY)"],
 	};
 	for (const [file, clauses] of Object.entries(placement)) {
 		const text = read(`assets/${file}`);

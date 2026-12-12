@@ -50,7 +50,7 @@ const FIXTURE_PATH = join(import.meta.dirname, "fixtures", "orchestrator.pre-die
 // review follow-up (2026-11-16): 9,396 B is the new pin for this candidate — the clause was
 // re-approved with the rebase in issues/348 (budget note, 2026-10-30); the previous 9,352 B cap
 // recorded above predates this candidate's clause and is superseded by this pin.
-const BUDGET_BYTES = 9396;
+const BUDGET_BYTES = 8219;
 const MIN_CONTROLLED_LONG_ASSETS_ROOT_CHARS = 93;
 
 const LAZY_ASSET_NAMES = [
@@ -143,7 +143,7 @@ function measureOrchestratorPromptBytes(assetsDir: string): number {
 // measuring a shorter render again.
 const RDD_WORST_CASE_LINE = "Receipt-driven development: unknown (native status unavailable)";
 
-test("getOrchestratorPrompt return value stays within the canonical 9,396 B budget at a short assets root", () => {
+test("getOrchestratorPrompt stays within the canonical core budget at a short assets root", () => {
 	const rendered = __testing.renderOrchestratorPrompt(representativeProductionAssetsDir);
 	assert.ok(
 		rendered.includes(RDD_WORST_CASE_LINE),
@@ -156,13 +156,14 @@ test("getOrchestratorPrompt return value stays within the canonical 9,396 B budg
 	);
 });
 
-test(`getOrchestratorPrompt keeps a controlled long (>= ${MIN_CONTROLLED_LONG_ASSETS_ROOT_CHARS} char) assets root within the canonical budget`, () => {
+test(`getOrchestratorPrompt keeps a controlled long (>= ${MIN_CONTROLLED_LONG_ASSETS_ROOT_CHARS} char) assets root within the canonical budget`, t => {
 	const rendered = __testing.renderOrchestratorPrompt(controlledLongAssetsDir);
 	assert.ok(
 		rendered.includes(RDD_WORST_CASE_LINE),
 		"the default render must include the worst-case RDD status line to measure the real production budget",
 	);
 	const bytes = measureOrchestratorPromptBytes(controlledLongAssetsDir);
+	t.diagnostic(`rendered core at ${controlledLongAssetsDir.length}-char assets root: ${bytes} B`);
 	assert.equal(bytes, Buffer.byteLength(rendered, "utf8"), "child-process and direct render byte counts must match");
 	assert.ok(
 		bytes <= BUDGET_BYTES,
@@ -217,11 +218,11 @@ const DISPOSITION_MAP: DispositionRange[] = [
 	{ lines: [5, 8], target: "replaced", label: "Identity Contract pointer: dropped as a duplicate of the Language Boundary intro pointer (cost-speed-painpoints S5)" },
 	{ lines: [9, 13], target: "core", label: "Core Role" },
 	{ lines: [15, 15], target: "core", label: "Language Boundary heading" },
-	{ lines: [17, 17], target: "core", label: "Language Boundary LB1 pointer" },
+	{ lines: [17, 17], target: "replaced", label: "GP10: one chat/artifact language boundary" },
 	{ lines: [19, 19], target: "replaced", label: "Language Boundary LB2: request translation replaced by spec-by-reference handoffs (gentle-shell#1713)" },
 	{ lines: [21, 21], target: "replaced", label: "Language Boundary LB3: retired artifact types" },
-	{ lines: [23, 23], target: "core", label: "Language Boundary LB4 (public comment language)" },
-	{ lines: [25, 28], target: "delegation", label: "Language Boundary LB5 (exceptions)" },
+	{ lines: [23, 23], target: "replaced", label: "GP10: compact target-context language rule" },
+	{ lines: [25, 28], target: "replaced", label: "GP28: evidence and Spanish-output exceptions in the handoff" },
 	{ lines: [29, 29], target: "obsolete", label: "Retired artifact exception" },
 	{ lines: [31, 40], target: "replaced", label: "Mental Model: ODD-only" },
 	{ lines: [42, 42], target: "replaced", label: "Work Routing Ladder heading replaced by Task Size and Mechanisms (gentle-shell#1494)" },

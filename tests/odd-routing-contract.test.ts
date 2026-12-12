@@ -63,16 +63,12 @@ test("research uses adaptive evidence gathering and existing general workers onl
 	]);
 });
 
-test("task sizing is explicitly advisory and forwarded without cosmetic savings", () => {
+test("ODD tasks are sized for reviewability, not a per-task line count", () => {
 	containsAll(delegation, [
-		"about 400 authored changed lines",
-		"additions plus deletions",
-		"not a task acceptance criterion, hard cap, counter-trigger, automatic stop, forced split, or RDD trigger",
-		"Forward this same advisory-only instruction",
-		"Never delete spaces, blank lines, or comments",
-		"never omit tests, minify, add gratuitous abstractions, or split artificially",
-		"Existing PR size gates remain unchanged",
+		"Keep each task independently reviewable with its tests and docs; do not split by line count alone",
+		"Honor repository delivery gates and treat any user line limit as a ceiling",
 	]);
+	assert.doesNotMatch(delegation, /400 authored changed lines per ODD task/);
 });
 
 test("organic progress preserves both complete feature copies and reconciles actual evidence", () => {
@@ -122,7 +118,7 @@ test("tracking sync recovers from partial writes without custom reconciliation g
 		"Preserve both versions on irreconcilable edits",
 	]);
 	containsAll(delegation, [
-		"A user's line limit is a ceiling, never an exact-count gate; never invent acceptance gates the user did not ask for",
+		"treat any user line limit as a ceiling",
 	]);
 	const writerClause = "Every new writer launch supplies surfaces (a continuation inherits them); after an admission rejection, repair what it names once, never relaunch the same prompt unchanged";
 	containsAll(delegation, [writerClause]);
@@ -206,7 +202,7 @@ test("ODD commits work units in reviewable slices and reviews the commit or PR s
 		"Cache both choices, and record slice boundaries",
 		"Resolve the `work-unit-commits` and `chained-pr` skills by registry name",
 		"never hardcode their paths",
-		"The delivery budget below reads the accumulated branch, not this per-task heuristic",
+		"keep a running count from work-unit commits",
 	]);
 	assert.ok(!wrapper.includes("Every tracked task closes with at least one work-unit commit"), "step 6 keeps the per-task commit rule");
 	assert.ok(!delegation.includes("before the next commit"), "S7: the delivery menu no longer gates a local commit");
@@ -335,7 +331,7 @@ test("feature document is the verbatim specification subagents read by reference
 	]);
 	assert.doesNotMatch(delegation, /Translate the user's request into concise English/);
 	containsAll(delegation, [
-		"never translate, condense, or paraphrase the user's requirements",
+		"Relay the user's requirements without translation or abridgment",
 		"Reproduce a user-reported failure",
 	]);
 	containsAll(read("assets/agents/gentle-ai-worker.md"), ["until `## Log`", "which `S#` the change covers"]);
@@ -459,7 +455,9 @@ test("routing surfaces do not treat read counts as a delegation trigger", () => 
 // prompt modules stop stating a fixed token count and only a unit needing several steps is worth delegating.
 test("context backstop prompt text defers to the runtime signal instead of a fixed token count", () => {
 	const reference = read("assets/orchestrator-delegation-reference.md");
-	for (const [path, text] of Object.entries({ "assets/orchestrator.md": core, "assets/orchestrator-delegation.md": read("assets/orchestrator-delegation.md"), "assets/orchestrator-delegation-reference.md": reference })) {
+	assert.doesNotMatch(reference, /~?150k tokens/);
+	assert.match(reference, /follow the runtime signal and the active mode's Context backstop rule/);
+	for (const [path, text] of Object.entries({ "assets/orchestrator.md": core, "assets/orchestrator-delegation.md": read("assets/orchestrator-delegation.md") })) {
 		assert.doesNotMatch(text, /~?150k tokens/, `${path} still states a fixed backstop`);
 		assert.match(text, /\*\*Context backstop(?::\*\*|\*\*:?)[^\n]*when the runtime signals/, `${path} must defer to the runtime signal`);
 		assert.ok(text.includes("several steps"), `${path} must say only a unit needing several steps is delegated`);

@@ -8,14 +8,21 @@ node --experimental-strip-types --test tests/orchestrator-prompt-budget.test.ts 
 
 Use isolated temporary and Gentle Pi configuration directories when running tests.
 
-## Current fixture (prompt-diet T6)
+## Current fixture (gs-lean-fork T6)
 
 | Measurement | Ceiling | Observed |
 | --- | ---: | ---: |
-| Rendered orchestrator core plus selected declarations | 16,859 B | 16,692 B (9,133 B core + 7,559 B declarations) |
-| Fixed assembled system text | 40,000 B | 38,704 B |
+| Rendered orchestrator core plus selected declarations | 16,118 B | 16,118 B (8,106 B core + 8,012 B declarations) |
+| Fixed assembled system text | 37,097 B | 37,097 B |
+| Rendered core at the controlled 128-character assets root | 8,219 B | 8,219 B |
+| Organic primary only (Gentleman / neutral) | 22,414 / 22,666 B | 22,414 / 22,666 B |
+| Full-delegation primary only (Gentleman / neutral) | 20,607 / 20,859 B | 20,607 / 20,859 B |
+
+The primary-only fixture normalizes the assets root to `/a` and excludes host text, tool declarations, lazy cards, and profile-only Controlled Engineering. T6 does not change declarations or schemas.
 
 ## Historical measurements
+
+The previous prompt-diet fixture reported 16,692 B for core plus declarations (9,133 B + 7,559 B) and 38,704 B for assembled system text. Those absolute measurements used a different environment and are not a same-fixture T6 comparison.
 
 | Measurement | Ceiling | Before | After |
 | --- | ---: | ---: | ---: |

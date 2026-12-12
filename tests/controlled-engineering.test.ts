@@ -79,6 +79,10 @@ const VERIFIER_BLOCK = `Verify in proportion:
   decides how you verify, at every risk level. How much you verify, what a
   high-risk change requires, and review consent stay as that guidance says.`;
 const WRITER = `${COMMON}\n\n${WRITER_BLOCK}`;
+const PRIMARY = WRITER.replace(
+	/Before writing:\n[\s\S]*?(?=\n\nEach of these needs)/,
+	"Before writing:\n- Make the smallest change supported by the request or observed behavior; check callers and fix the shared cause.",
+);
 const VERIFIER = `${COMMON}\n\n${VERIFIER_BLOCK}`;
 
 const CHILD_FLAG = "GENTLE_PI_CONTROLLED_ENGINEERING";
@@ -162,17 +166,18 @@ function occurrences(text: string, section: string): number {
 	return text.split(section).length - 1;
 }
 
-test("S2/S6: an organic primary with the option on gets the writer section verbatim, once, naming no tool outside the base install", async () => {
+test("S2/S6: an organic primary with the option on gets the shorter section, once, naming no tool outside the base install", async () => {
 	writeProfiles({ orchestratorMode: "organic", controlledEngineering: true });
 	const options = { appendSystemPrompt: "" };
 	const prompt = await build(options, "ce-primary-on");
-	assert.equal(occurrences(prompt, WRITER), 1);
+	assert.equal(occurrences(prompt, PRIMARY), 1);
+	assert.equal(occurrences(prompt, WRITER), 0);
 	assert.equal(occurrences(prompt, VERIFIER), 0);
 	// A bridge may hand the same options back on the next turn: still once.
-	assert.equal(occurrences(await build(options, "ce-primary-on"), WRITER), 1);
+	assert.equal(occurrences(await build(options, "ce-primary-on"), PRIMARY), 1);
 	const section = prompt.slice(prompt.indexOf("## Controlled Engineering"));
-	assert.ok(section.startsWith(WRITER));
-	assert.doesNotMatch(WRITER, /codegraph/i);
+	assert.ok(section.startsWith(PRIMARY));
+	assert.doesNotMatch(PRIMARY, /codegraph/i);
 	assert.doesNotMatch(VERIFIER, /codegraph/i);
 });
 
@@ -196,7 +201,7 @@ test("the first work request after a transition carries one reminder, including 
 	const received: Array<{ rules: boolean; reminders: number }> = [];
 	const capture = (reply = fauxAssistantMessage("Done.")): FauxResponseFactory => context => {
 		const system = getCurrentSystemPrompt(context.messages);
-		received.push({ rules: system.includes(WRITER), reminders: occurrences(JSON.stringify(context.messages), REMINDER) });
+		received.push({ rules: system.includes(PRIMARY), reminders: occurrences(JSON.stringify(context.messages), REMINDER) });
 		return reply;
 	};
 	const check = async (label: string, rules: boolean, reminders: number) => {
@@ -232,14 +237,15 @@ test("the first work request after a transition carries one reminder, including 
 test("S1/S2: turning the option off removes either section and leaves the prompt of a profile that never had it", async () => {
 	writeProfiles();
 	const today = await build({ appendSystemPrompt: "" }, "ce-primary-toggle");
-	assert.equal(occurrences(today, WRITER), 0);
+	assert.equal(occurrences(today, PRIMARY), 0);
 	assert.equal(occurrences(today, VERIFIER), 0);
 	writeProfiles({ orchestratorMode: "organic", controlledEngineering: true });
 	const options = { appendSystemPrompt: "" };
-	assert.equal(occurrences(await build(options, "ce-primary-toggle"), WRITER), 1);
+	assert.equal(occurrences(await build(options, "ce-primary-toggle"), PRIMARY), 1);
 	// Read live on the next build: no restart between the two.
 	writeProfiles({ orchestratorMode: "organic", controlledEngineering: false });
 	const off = await build(options, "ce-primary-toggle");
+	assert.equal(occurrences(off, PRIMARY), 0);
 	assert.equal(occurrences(off, WRITER), 0);
 	assert.equal(occurrences(off, VERIFIER), 0);
 	assert.equal(off, today);
@@ -255,8 +261,7 @@ test("S3: a full-delegation primary never gets a section, even with the option o
 	writeProfiles({ orchestratorMode: "full-delegation", controlledEngineering: true });
 	const prompt = await build({ appendSystemPrompt: "" }, "ce-primary-full");
 	assert.match(prompt, /COORDINATOR in full delegation mode/);
-	assert.equal(occurrences(prompt, WRITER), 0);
-	assert.equal(occurrences(prompt, VERIFIER), 0);
+	assert.doesNotMatch(prompt, /^## Controlled Engineering$/m);
 });
 
 test("S3: the primary gate follows the effective mode, so the GENTLE_PI_ORCHESTRATOR_MODE override decides it", async () => {
@@ -264,12 +269,11 @@ test("S3: the primary gate follows the effective mode, so the GENTLE_PI_ORCHESTR
 	writeProfiles({ orchestratorMode: "organic", controlledEngineering: true });
 	const overriddenFull = await build({ appendSystemPrompt: "" }, "ce-primary-env-full", { GENTLE_PI_ORCHESTRATOR_MODE: "full-delegation" });
 	assert.match(overriddenFull, /COORDINATOR in full delegation mode/);
-	assert.equal(occurrences(overriddenFull, WRITER), 0);
-	assert.equal(occurrences(overriddenFull, VERIFIER), 0);
+	assert.doesNotMatch(overriddenFull, /^## Controlled Engineering$/m);
 	writeProfiles({ orchestratorMode: "full-delegation", controlledEngineering: true });
 	const overriddenOrganic = await build({ appendSystemPrompt: "" }, "ce-primary-env-organic", { GENTLE_PI_ORCHESTRATOR_MODE: "organic" });
 	assert.doesNotMatch(overriddenOrganic, /COORDINATOR in full delegation mode/);
-	assert.equal(occurrences(overriddenOrganic, WRITER), 1);
+	assert.equal(occurrences(overriddenOrganic, PRIMARY), 1);
 	assert.equal(occurrences(overriddenOrganic, VERIFIER), 0);
 });
 

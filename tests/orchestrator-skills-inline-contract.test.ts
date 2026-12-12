@@ -14,8 +14,8 @@ test("the parent is routed to read the exact indexed skill before acting", () =>
 	assert.match(parentExecution, /read the exact indexed `SKILL\.md` in this session before acting/);
 });
 
-test("the parent follows the skill's output contract only after reading it", () => {
-	assert.match(parentExecution, /let the skill's declared `## Output Contract` shape the result, so the reply carries the same contract markers applying the skill directly would produce/);
+test("the parent follows the skill's output contract only after reading it and when compatible", () => {
+	assert.match(parentExecution, /Honor its `## Output Contract` only where consistent with explicit user instructions and higher-level constraints/);
 	assert.match(parentExecution, /Never present contract markers without the in-session read/);
 });
 

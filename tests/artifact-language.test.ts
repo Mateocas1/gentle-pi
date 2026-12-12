@@ -27,12 +27,9 @@ test("ordinary startup does not load the retired SDD preflight API", async () =>
 
 test("orchestrator keeps conversation language separate from generated artifact language", async () => {
 	const orchestrator = await readFile(join(ROOT, "assets/orchestrator.md"), "utf8");
-	assert.match(orchestrator, /Reply-language style and the active persona's Spanish variant are defined once in the identity\/harness section above/);
-	assert.match(orchestrator, /Generated technical artifacts[\s\S]*default to English, regardless of the user's conversation language or active persona/);
-	for (const artifactScope of ["code comments", "tests", "fixtures", "delegated outputs"]) {
-		assert.match(orchestrator, new RegExp(artifactScope));
-	}
-	assert.match(orchestrator, /Public\/contextual comments and replies[\s\S]*target context language by default/);
+	assert.match(orchestrator, /Chat follows the active persona\./);
+	assert.match(orchestrator, /Technical artifacts default to English unless the user requests otherwise or the project uses another language\./);
+	assert.match(orchestrator, /Human-facing comments and replies follow the target conversation's language and tone/);
 });
 
 test("orchestrator Memory Contract carries the Engram memory lifecycle rule", async () => {
