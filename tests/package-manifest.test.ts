@@ -740,8 +740,8 @@ test("ODD delegation assets retain applicable test-first checks and independent 
 	assert.match(explorer, /read-only explorer for generic ODD work/);
 	assert.match(verifier, /read-only technical verifier for generic ODD work/);
 	assert.match(worker, /allowed edit surfaces/i);
-	assert.match(worker, /work-unit commit/i);
-	assert.match(worker, /review lifecycle.*parent/i);
+	assert.match(worker, /parent owns user interaction and terminal Git decisions/i);
+	assert.match(worker, /parent owns candidate review disposition and lifecycle/i);
 });
 
 // A package agent whose frontmatter another tool rewrote (inline tools, model
@@ -1847,14 +1847,15 @@ test("normal and forced installation copy generic agents with complete role cont
 					assert.equal(installedName, name);
 					assert.deepEqual(installedTools, tools);
 					assert.match(source, /generic ODD work/);
-					assert.match(source, /Do not (?:fix findings, delegate to child agents|delegate to child agents, commit)/);
 					if (name === "gentle-ai-explore") {
-						assert.match(source, /Read and search only\. Do not edit, write, run commands, or mutate project state\./);
+						assert.match(source, /Use only available read\/search tools; do not edit, write, run commands, or delegate\./);
+					} else {
+						assert.match(source, /Do not delegate to child agents, commit, or push\./);
+						assert.match(source, /Do not edit, write, or fix findings\./);
 					}
-					assert.match(source, /Do not (?:edit, write|edit, write, or fix findings)/);
 					// Cost/speed S4: reports are compact and never restate the task.
 					assert.match(source, /compact (?:handoff|evidence handoff)/);
-					assert.match(source, /Do not use review lenses\. RDD review remains independent and parent-owned\./);
+					assert.match(source, /RDD review remains independent and parent-owned\./);
 					if (name === "gentle-ai-verify") {
 						assert.match(source, /exact test, build, lint, or spec example commands explicitly authorized by the parent/);
 						assert.match(source, /only outputs the parent explicitly identified as expected/);

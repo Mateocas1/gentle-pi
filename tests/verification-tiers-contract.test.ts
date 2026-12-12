@@ -146,9 +146,9 @@ test("P8 C6: the worker is for bounded implementation the parent delegates, not 
 	assert.ok(!worker.includes("too large for the parent to execute inline"), "size never decides the worker");
 	containsAll(worker, [
 		"bounded implementation the parent delegates",
-		"every change in full delegation mode",
 		"never for Judgment Day artifact protocols",
 	], "worker purpose");
+	assert.doesNotMatch(worker, /in full delegation mode|a Writer rule reason/, "the parent chooses delegation; the worker implements the assigned unit");
 });
 
 // Part B, C10: passive has no tests, so the spot check applies when a command was reported.
@@ -217,7 +217,8 @@ test("P8 B2: the verifier body says one thing about which commands it runs", () 
 	assert.ok(!verify.includes("Never re-run the writer's reported suite as your main evidence"), "the weakened main-evidence wording is gone");
 	assert.ok(!verify.includes("Run the focused test and the suite without status-only turns"), "the batch rule must not order the suite");
 	const batch = verify.split("\n").find((line) => line.includes("**Batch tool calls:**")) ?? "";
-	assert.ok(batch.includes("Run the commands you do run (your evidence commands and probes) without status-only turns between them"), "batching keeps no status-only turns for the commands the verifier runs");
+	assert.match(batch, /group independent lookups to avoid extra turns/);
+	assert.doesNotMatch(batch, /test|suite/, "batching does not set test scope");
 	assert.ok(!verify.includes("run the authorized checks and independent spec-derived probes"), "preparation must not order generic authorized checks");
 	assert.ok(verify.includes("If preparation succeeds, run your evidence commands and independent spec-derived probes."), "preparation runs the evidence commands and probes");
 	assert.ok(verify.includes("execute only exact test, build, lint, or spec example commands explicitly authorized by the parent, plus the scratch-copy probes below"), "the verifier still runs only authorized commands plus scratch probes");

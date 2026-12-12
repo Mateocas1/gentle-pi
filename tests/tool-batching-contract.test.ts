@@ -17,30 +17,13 @@ function containsAll(text: string, clauses: readonly string[], label: string): v
 	for (const clause of clauses) assert.ok(text.includes(clause), `${label} is missing: ${clause}`);
 }
 
-function declaredTools(prompt: string): string[] {
-	const frontmatter = prompt.split("\n---\n")[0];
-	return [...frontmatter.matchAll(/^\s+- (\S+)$/gm)].map((match) => match[1]);
-}
-
 test("S13 C9: every generic subagent prompt batches independent tool calls in one turn", () => {
 	for (const agent of ["gentle-ai-worker", "gentle-ai-verify", "gentle-ai-explore"]) {
 		const prompt = read(`assets/agents/${agent}.md`);
 		const rule = prompt.split("\n").find((line) => line.includes("**Batch tool calls:**"));
 		assert.ok(rule, `${agent} must carry the batch tool calls rule`);
-		containsAll(rule, [
-			"issue independent calls together in the same turn (parallel tool calls)",
-			"read each relevant file whole once instead of many small ranges",
-		], agent);
-		const tools = declaredTools(prompt);
-		// A shell-less agent must not be told to read files or run tests with a command it cannot run.
-		if (tools.includes("bash")) {
-			// Cost-speed P8 B2: the verifier never re-runs the writer's reported suite, so its rule batches the commands it runs.
-			const batched = agent === "gentle-ai-verify" ? "without status-only turns" : "the focused test and the suite without status-only turns";
-			containsAll(rule, ["read several files with one command", batched], agent);
-		} else {
-			assert.doesNotMatch(rule, /one command|the suite/, `${agent} has no shell, so its rule must not name a command`);
-		}
-		if (tools.includes("edit")) containsAll(rule, ["all edits to one file in one `edit` call"], agent);
+		assert.match(rule, /group independent lookups to avoid extra turns/);
+		assert.doesNotMatch(rule, /one command|the suite/, "batching does not prescribe test or shell use");
 	}
 });
 

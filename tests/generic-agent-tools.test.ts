@@ -38,13 +38,15 @@ test("ODD explorer and verifier remain read-only while writer is bounded", () =>
 	for (const file of ["gentle-ai-explore.md", "gentle-ai-verify.md"]) {
 		const source = readFileSync(join(agents, file), "utf8");
 		assert.match(source, /generic ODD work/);
-		assert.match(source, /Do not edit, write|read and search only/);
+		assert.match(source, /do not edit, write/i);
 		assert.ok(!tools(file).includes("edit") && !tools(file).includes("write"));
 		assert.match(source, /RDD review remains independent and parent-owned/);
 	}
 	const worker = readFileSync(join(agents, "gentle-ai-worker.md"), "utf8");
 	assert.match(worker, /exact allowed edit surfaces/);
-	assert.match(worker, /Work-unit commit decisions and the independent RDD review lifecycle remain parent-owned/);
+	assert.match(worker, /parent owns user interaction and terminal Git decisions/);
+	assert.match(worker, /parent owns candidate review disposition and lifecycle/);
+	assert.match(worker, /never stage, commit, push, publish, release, or delegate/i);
 });
 
 test("economical explorer retrieves web evidence directly without broader child authority", () => {

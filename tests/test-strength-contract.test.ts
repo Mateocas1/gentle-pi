@@ -146,7 +146,7 @@ test("C8: inline test-first and the worker PRESERVE step run the differential ch
 test("C3: the worker reuses the existing function for shared state and keeps its invariants", () => {
 	const worker = read("assets/agents/gentle-ai-worker.md");
 	assert.ok(
-		worker.includes("- Before you create or change shared state (a record, list entry, file, or setting that other commands also create or read), find the existing function that already does it and reuse it, keeping every invariant it enforces (ordering, uniqueness, validation, normalization). Never re-implement that step inline with a different shape."),
+		worker.includes("When changing shared state, reuse the existing function to preserve ordering, uniqueness, validation, and normalization."),
 		"worker must reuse the existing shared-state function",
 	);
 	const invariants = read("assets/orchestrator-writer.md").split("\n").find((line) => line.startsWith("- **Invariants**"));

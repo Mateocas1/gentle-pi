@@ -97,6 +97,13 @@ test("S4 continuation never blocks unread material", () => {
 	for (const body of Object.values(agents)) assert.doesNotMatch(body, /; read only what the follow-up names\./);
 });
 
+test("worker checks evidence when challenged and follows explicit user instructions over skills within existing boundaries", () => {
+	containsAll(agents.worker, [
+		"When challenged, recheck the evidence before changing course.",
+		"If skill guidance conflicts with explicit user instructions, follow the user within existing authority and safety boundaries.",
+	], "worker judgment");
+});
+
 test("S4 worker presents the derived edit-surface candidates as the answer, not an example", () => {
 	assert.ok(agents.worker.includes("in `options` as the derived answer, not an example,"), "worker interaction contract lost the derived-answer nuance");
 });

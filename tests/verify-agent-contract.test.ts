@@ -107,23 +107,19 @@ test("gentle-shell#3082: a safety-guard denial is reportable evidence in the han
 	], "denial evidence handoff");
 });
 
-test("S2: browser probes require established output isolation before the first call", () => {
+test("browser probes use the packaged verifier's command surface and require output isolation", () => {
+	const frontmatter = verify.split("---")[1] ?? "";
+	assert.doesNotMatch(frontmatter, /\n {2}- mcp(?:\n|__)/);
+	assert.doesNotMatch(verify, /Playwright MCP call|MCP tool against|PLAYWRIGHT_MCP_OUTPUT_DIR/);
 	containsAll(verify, [
-		"Before the first Playwright MCP call",
-		"local stdio server",
-		"PLAYWRIGHT_MCP_OUTPUT_DIR",
-		"--output-dir",
-		"explicit filenames",
-		"remote, unsupported, or unknown",
+		"authorized project browser command through the probe runner",
+		"Before running it, confirm its outputs stay in scratch",
 		"skip the browser probe and report it unverified",
 		"including hidden and ignored files",
 	], "browser artifact isolation");
 });
 
-// Discord report after gentle-shell#2946: the verifier could reach Playwright
-// through MCP but had no background job, so it could not keep `pnpm dev`
-// running for its probes. It declares the child job tools and may serve its
-// scratch copy on loopback only, stopping every job before it returns.
+// The verifier can serve its scratch copy on loopback only and must stop every job it starts.
 test("verify declares the child job tools and serves only its scratch copy on loopback", () => {
 	const frontmatter = verify.split("---")[1] ?? "";
 	for (const tool of ["bash_background", "job_stop", "job_list"]) assert.ok(frontmatter.includes(`\n  - ${tool}\n`), `verify must declare ${tool}`);
@@ -132,7 +128,7 @@ test("verify declares the child job tools and serves only its scratch copy on lo
 		"start a local dev server or preview as a background job with `bash_background` only from your scratch copy, never from the workspace",
 		"Bind it to loopback (`127.0.0.1` or `localhost`) on a free port of its own, never a port another server already holds",
 		"check that what answers there is the server you started, and reach it only on loopback",
-		"a browser, Playwright, or an MCP tool against that loopback address is allowed",
+		"an authorized project browser command through the probe runner is the only network exception",
 		"anything external and every install stay forbidden",
 		"Stop every job you started with `job_stop` before returning and list each one (job id and command) in your result",
 		"When `bash_background` is unavailable, report each probe that needs the server unverified with its exact command",
