@@ -370,7 +370,10 @@ test("static 4R chain runs each selected lens once and owns no orchestration", (
 		assert.equal(content.split(`## ${lens}`).length - 1, 1, `${CHAIN} must run ${lens} once`);
 	}
 	assert.equal(content.split("supplied `initial_review_tree`").length - 1, 4);
-	for (const forbidden of ["review-refuter", "review-validator", "fix/re-review", "Ledger persistence", "final verification"]) {
+	assert.equal(content.split("using the lens's native result contract").length - 1, 4);
+	assert.match(content, /Manual\/compat-lane only/);
+	assert.match(content, /controller owns all authority/);
+	for (const forbidden of ["candidate rows for", "return an empty candidate list", "review-refuter", "review-validator", "fix/re-review", "Ledger persistence", "final verification"]) {
 		assert.ok(!content.includes(forbidden), `${CHAIN} contains ${forbidden}`);
 	}
 });
