@@ -47,21 +47,25 @@ export function jobNoticeText(job: JobRecord): string {
 	const lines = [`${noun(job)} ${quoted(job)} ${outcome}${duration}${events}.`, `Command: ${job.command}`];
 	if (job.tail.length > 0) lines.push("Last output:", ...job.tail);
 	else lines.push("No output.");
-	lines.push(`Full output: ${job.outputPath} (read it with the read tool if you need more).`);
+	lines.push(`Full output: ${job.outputPath}`);
 	const failed = job.status === "failed" || (job.status === "exited" && job.exitCode !== 0);
 	// A human stop is an explicit limit on this job, never an obstacle to work around.
 	lines.push(job.status === "stopped"
 		? "The user stopped this job: that is an explicit limit on it. Do not restart it; continue only independent authorized work."
 		: failed
-			? "This failure is an obstacle, not the end of the task: read the result, diagnose the cause, and continue the authorized work that depended on this job."
-			: "This result does not end the task: read it and continue the authorized work that depended on this job.");
+			? "Diagnose the failure; continue authorized work."
+			: "Continue dependent, authorized work.");
 	return lines.join("\n");
 }
 
 /** Model-facing notice for one batch of monitor lines. */
-export function monitorEventsText(job: JobRecord, batch: MonitorBatch): string {
+export function monitorEventsText(job: JobRecord, batch: MonitorBatch, now: number): string {
 	const lines = [`Monitor ${quoted(job)} reported ${plural(batch.lines.length, "new line")}:`, ...batch.lines];
 	if (batch.omitted > 0) lines.push(`(${plural(batch.omitted, "more line")} not shown; full output in ${job.outputPath})`);
+	if (job.status === "running" && job.timeoutSeconds !== undefined) {
+		const remainingMs = job.timeoutSeconds * 1000 - Math.max(0, now - job.startedAt);
+		lines.push(`Timeout in ${formatJobDuration(remainingMs)}.`);
+	}
 	return lines.join("\n");
 }
 

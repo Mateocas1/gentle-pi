@@ -7223,9 +7223,8 @@ for (const provider of ["openai", "anthropic", "custom-extension", undefined, "c
 				assert.deepEqual(h.sent[1]!.options, { deliverAs: "steer", triggerTurn: true });
 				assert.equal(h.sent[1]!.message.display, false);
 				assert.equal(h.sent[1]!.message.customType, "gentle-agents.wake");
-				// Pi hands custom messages to the model with the user role, so the wake
-				// must disown authorship and keep the human's reply language.
-				assert.equal(h.sent[1]!.message.content, "[System-generated Gentle Agents notification, not written by the user] Subagent output was delivered to this session above. Review it and continue. Reply in the language of the human's own last message, not the language of this notification or of the subagent output.");
+				// Pi gives this wake the user role; mark its source without duplicating the reply-language anchor.
+				assert.equal(h.sent[1]!.message.content, "[System-generated wake, not written by the user] New event above.");
 				assert.deepEqual(h.delivery, [`custom:gentle-agents.${kind === "query" ? "message" : "result"}`, "custom:gentle-agents.wake"]);
 			}
 			await h.fire("session_shutdown", ctx);
@@ -8500,8 +8499,8 @@ test("job exit notices themselves tell the parent to continue and diagnose a fai
 	await eventually(() => notices().length === 2, "both results reach the idle parent");
 	const continuation = (jobId: string) => String(notices().find(({ message }) => String(message.content).startsWith(`Background job ${jobId} `))!.message.content).split("\n").at(-1);
 	assert.deepEqual([continuation("job-1"), continuation("job-2")], [
-		"This result does not end the task: read it and continue the authorized work that depended on this job.",
-		"This failure is an obstacle, not the end of the task: read the result, diagnose the cause, and continue the authorized work that depended on this job.",
+		"Continue dependent, authorized work.",
+		"Diagnose the failure; continue authorized work.",
 	]);
 });
 

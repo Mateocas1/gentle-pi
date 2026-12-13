@@ -152,10 +152,9 @@ interface BridgeWakeIdentity {
 	text: string;
 }
 const bridgeWakeText = (nonce: string): string => `${PARENT_WAKE_TEXT} [gentle-agents wake: ${nonce}]`;
-// Pi gives the hidden native wake to the model with the user role, so an
-// unlabeled English wake read as an English human turn and switched the reply
-// language. It disowns authorship and pins the human's language.
-const NATIVE_PARENT_WAKE_TEXT = `${PARENT_WAKE_TEXT} Reply in the language of the human's own last message, not the language of this notification or of the subagent output.`;
+// Pi gives the hidden native wake the user role. Mark it as automated;
+// the reply-language anchor supplies language context separately.
+const NATIVE_PARENT_WAKE_TEXT = "[System-generated wake, not written by the user] New event above.";
 // How long a dispatched wake may take to start a parent run before a later
 // delivery may send another one.
 export const PARENT_WAKE_GRACE_MS = 30_000;
@@ -1940,7 +1939,7 @@ export default function gentleAgents(pi: ExtensionAPI, env: NodeJS.ProcessEnv = 
 				retained.push(notice);
 				continue;
 			}
-			const content = notice.kind === "events" ? monitorEventsText(job, notice.batch)
+			const content = notice.kind === "events" ? monitorEventsText(job, notice.batch, deps.now())
 				: notice.kind === "stopped" ? monitorStoppedText(job, notice.reason) : jobNoticeText(job);
 			const event = notice.kind === "events" ? "events" : notice.kind === "stopped" ? notice.reason : undefined;
 			try {

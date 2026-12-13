@@ -42,17 +42,13 @@ import {
 // list changes (so list changes never invalidate the cached prompt prefix and
 // requests stay append-only, gentle-shell#1662, #2195), and
 // a list that goes untouched while tasks stay open is marked stale for the
-// human. Long runs also receive one reminder after several tool-use turns,
-// without waking the agent or changing tasks.
+// human.
 
 const WIDGET_KEY = "gentle-todo";
 const STATUS_ENUM = ["pending", "in_progress", "blocked", "done", "dropped"];
-const REMIND_AFTER_TOOL_TURNS = 4;
 const STATE_TYPE = "gentle-todo-state";
-const REMINDER_TYPE = "gentle-todo-reminder";
-/** Messages this hook adds to a request and saves where that request carried them (P1b). */
-const PLACED_TYPES: ReadonlySet<string> = new Set([STATE_TYPE, REMINDER_TYPE]);
-const TODO_REMINDER = "The todo plan has not been reviewed during several tool-use turns. Check whether it still matches the work performed and update tasks where needed. Do not mark work done without verification.";
+// Keep placement for snapshots and reminders saved in older sessions.
+const PLACED_TYPES: ReadonlySet<string> = new Set([STATE_TYPE, "gentle-todo-reminder"]);
 const TOOL_PARAMETERS = {
 	type: "object",
 	additionalProperties: false,
@@ -96,9 +92,6 @@ interface TodoSession {
 	state: TodoState;
 	turn: number;
 	/** Separate from the existing run-based card freshness. */
-	toolTurnsSinceWrite: number;
-	reminded: boolean;
-	wroteThisTurn: boolean;
 	collapsed: boolean;
 	/** A finished list stays on screen for the turn it finished in, then clears. */
 	clearOnNextTurn: boolean;
@@ -141,7 +134,7 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 		const key = sessionKey(ctx);
 		let current = sessions.get(key);
 		if (!current) {
-			current = { state: emptyTodo(), turn: 0, toolTurnsSinceWrite: 0, reminded: false, wroteThisTurn: false, collapsed: false, clearOnNextTurn: false, lastSent: undefined, pending: undefined, placed: [], ui: undefined, host: undefined, tui: undefined };
+			current = { state: emptyTodo(), turn: 0, collapsed: false, clearOnNextTurn: false, lastSent: undefined, pending: undefined, placed: [], ui: undefined, host: undefined, tui: undefined };
 			sessions.set(key, current);
 		}
 		return current;
@@ -321,9 +314,6 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 				current.state = result.state;
 				current.clearOnNextTurn = false;
 				if (params.action !== "list") {
-					current.toolTurnsSinceWrite = 0;
-					current.reminded = false;
-					current.wroteThisTurn = true;
 					// A closed list persists the closing marker, so the last open
 					// snapshot in the transcript never reads as current work.
 					const state = todoStateMessage(current.state) ?? (current.lastSent === undefined ? undefined : TODO_CLOSED_STATE);
@@ -364,9 +354,6 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 		const replayed = replayTodo(ctx.sessionManager.getBranch());
 		current.state = replayed.tasks.length > 0 && todoSummary(replayed).open === 0 ? { ...replayed, tasks: [] } : replayed;
 		current.turn = ctx.sessionManager.getBranch().filter((entry) => (entry as { type?: string }).type === "message" && (entry as { message?: { role?: string } }).message?.role === "user").length;
-		current.toolTurnsSinceWrite = 0;
-		current.reminded = false;
-		current.wroteThisTurn = false;
 		current.lastSent = undefined;
 		current.pending = undefined;
 		current.placed = [];
@@ -395,14 +382,8 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 		return undefined;
 	});
 
-	pi.on("turn_end", (event, ctx) => {
+	pi.on("turn_end", (_event, ctx) => {
 		const current = session(ctx);
-		// A turn containing a valid todo write is already reconciled. Failed
-		// writes and list reads deliberately do not refresh this counter.
-		if (!current.wroteThisTurn && event.message.role === "assistant" && event.message.content.some((part) => part.type === "toolCall")) {
-			current.toolTurnsSinceWrite += 1;
-		}
-		current.wroteThisTurn = false;
 		// Pi flushes the queued messages right after this event.
 		current.pending = undefined;
 		current.placed = [];
@@ -410,12 +391,10 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 
 	// gentle-shell#1662, #2195, P1b: providers cache the request prefix up to the
 	// last message (Anthropic) or send only the delta after the previous input
-	// (openai-codex), so every request must start with exactly the previous one.
-	// The list is persisted when it changes. This hook adds two hidden messages:
-	// the snapshot again when the transcript lacks it (compaction, branch
-	// navigation, sessions recorded earlier), and the reminder. Each trails this
-	// request and is saved once, but Pi appends it only when the turn ends, after
-	// the reply, so it records the message it followed and is moved back there on
+	// The list is persisted when it changes. This hook restores the snapshot
+	// when the transcript lacks it (compaction, branch navigation, or an older
+	// session). It trails the request and is saved once, but Pi appends it
+	// after the reply, so it records the message it followed and is moved back there on
 	// later requests (lib/request-context-placement.ts). `context_with_system`,
 	// not `context`: a changed list from `context` would fold Pi's
 	// mid-conversation system messages into the head.
@@ -425,22 +404,17 @@ export default function gentleTodo(pi: ExtensionAPI, env: NodeJS.ProcessEnv = pr
 		const messages = placed ?? event.messages;
 		// A retry of this request, before Pi appended what it saved: the same copies.
 		const trailing: Array<(typeof messages)[number]> = current.placed.map((message) => ({ ...message }) as (typeof messages)[number]);
-		const add = (customType: string, content: string, save: (details: PersistedPlacement) => void) => {
+		const add = (content: string) => {
 			const details = { after: requestMessagePosition([...messages, ...trailing].at(-1)), at: Date.now() };
-			const message: PlacedMessage = { role: "custom", customType, content, display: false, details, timestamp: details.at };
+			const message: PlacedMessage = { role: "custom", customType: STATE_TYPE, content, display: false, details, timestamp: details.at };
 			trailing.push({ ...message } as (typeof messages)[number]);
 			if (pi.sendMessage) current.placed.push(message);
-			save(details);
+			persistState(current, content, details);
 		};
 		const last = [...messages, ...trailing].reverse().find((message) => (message as { customType?: string }).customType === STATE_TYPE) as { content?: unknown } | undefined;
 		const seen = typeof last?.content === "string" ? last.content : undefined;
 		const state = todoStateMessage(current.state) ?? (seen === undefined || seen === TODO_CLOSED_STATE ? undefined : TODO_CLOSED_STATE);
-		if (state !== undefined && seen !== state) add(STATE_TYPE, state, (details) => persistState(current, state, details));
-		const actionable = current.state.tasks.some((task) => task.status === "pending" || task.status === "in_progress");
-		if (!current.reminded && current.toolTurnsSinceWrite >= REMIND_AFTER_TOOL_TURNS && actionable) {
-			current.reminded = true;
-			add(REMINDER_TYPE, TODO_REMINDER, (details) => pi.sendMessage?.({ customType: REMINDER_TYPE, content: TODO_REMINDER, display: false, details }, { triggerTurn: false }));
-		}
+		if (state !== undefined && seen !== state) add(state);
 		if (trailing.length === 0) return placed === undefined ? undefined : { messages };
 		return { messages: [...messages, ...trailing] };
 	});

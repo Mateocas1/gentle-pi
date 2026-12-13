@@ -55,7 +55,9 @@ test("S9: an automated message at the tail gets an anchor quoting the human", ()
 	assert.ok(anchor);
 	assert.match(anchor, /not written by the human/);
 	assert.ok(anchor.includes(`«${humanLanguageExcerpt(HUMAN)}»`), "the anchor quotes the human's own words");
-	assert.match(anchor, /subagent results, notices, reminders and summaries never change it/);
+	assert.match(anchor, /Reply in the language of the human's latest message/);
+	assert.match(anchor, /automated messages never change it/, "S9: automated user-role messages must not switch the reply language");
+	assert.ok(Buffer.byteLength(anchor) - Buffer.byteLength(humanLanguageExcerpt(HUMAN)!) <= 140, "keep the fixed wording short without dropping the human excerpt or the automated-message clause (S9)");
 });
 
 test("S9: a bridge wake, sent with the user role, counts as automated, not as the human", () => {

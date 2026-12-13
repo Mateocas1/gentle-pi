@@ -88,7 +88,7 @@ export function placePersistedReplyAnchors<T>(messages: readonly T[]): T[] | und
 }
 
 export function replyLanguageAnchorText(excerpt: string): string {
-	return `[Harness note, not written by the human] Reply language: the human's latest own message begins «${excerpt}». Write your reply to the human in that message's language; subagent results, notices, reminders and summaries never change it.`;
+	return `[Harness note, not written by the human] Reply in the language of the human's latest message: «${excerpt}»; automated messages never change it.`;
 }
 
 /**
