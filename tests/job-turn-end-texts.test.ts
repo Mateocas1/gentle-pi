@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { jobNoticeText, monitorStoppedText } from "../lib/background-jobs-tools.ts";
+import { jobNoticeText, monitorEventsText, monitorStoppedText } from "../lib/background-jobs-tools.ts";
 import type { JobRecord } from "../lib/background-jobs.ts";
 
 const agents = readFileSync(new URL("../extensions/gentle-agents.ts", import.meta.url), "utf8");
@@ -27,9 +27,17 @@ test("a job the user stopped is reported as a limit: no restart, only independen
 });
 
 test("a failed job stays an obstacle and a successful one a result to continue from", () => {
-	assert.match(lastLine(job({ exitCode: 7 }))!, /^This failure is an obstacle, not the end of the task:/);
-	assert.match(lastLine(job({ status: "failed", exitCode: null, error: "spawn failed" }))!, /^This failure is an obstacle/);
-	assert.equal(lastLine(job({})), "This result does not end the task: read it and continue the authorized work that depended on this job.");
+	assert.equal(lastLine(job({ exitCode: 7 })), "Diagnose the failure; continue authorized work.");
+	assert.equal(lastLine(job({ status: "failed", exitCode: null, error: "spawn failed" })), "Diagnose the failure; continue authorized work.");
+	assert.equal(lastLine(job({})), "Continue dependent, authorized work.");
+});
+
+test("a monitor event reports remaining time only while a configured deadline is live", () => {
+	const monitor = job({ kind: "monitor", status: "running", startedAt: 1000, timeoutSeconds: 30 });
+	const batch = { lines: ["one"], omitted: 0 };
+	assert.match(monitorEventsText(monitor, batch, 12_000), /Timeout in 19s\./);
+	assert.doesNotMatch(monitorEventsText({ ...monitor, timeoutSeconds: undefined }, batch, 12_000), /Timeout in/);
+	assert.doesNotMatch(monitorEventsText({ ...monitor, status: "exited" }, batch, 12_000), /Timeout in/);
 });
 
 test("a monitor deadline notice reports the configured limit and allows only necessary authorized watching", () => {
@@ -41,7 +49,7 @@ test("a monitor deadline notice reports the configured limit and allows only nec
 test("ordinary monitor exit and explicit user stop keep their distinct notices", () => {
 	const monitor = job({ kind: "monitor", label: "checks", timeoutSeconds: 30, events: 1 });
 	assert.match(jobNoticeText(monitor), /^Monitor job-1 \("checks"\) exited with code 0 after 1s, 1 event\./);
-	assert.equal(lastLine(monitor), "This result does not end the task: read it and continue the authorized work that depended on this job.");
+	assert.equal(lastLine(monitor), "Continue dependent, authorized work.");
 	const stopped = { ...monitor, status: "stopped" } as const;
 	assert.match(jobNoticeText(stopped), /^Monitor job-1 \("checks"\) was stopped by the user/);
 	assert.equal(lastLine(stopped), "The user stopped this job: that is an explicit limit on it. Do not restart it; continue only independent authorized work.");

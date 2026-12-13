@@ -211,7 +211,7 @@ test("P1 preservation: the anchor appears exactly where it did before — automa
 		const sent = await s.request();
 		assert.equal(anchorAtTail(sent) !== undefined, item.anchored, item.name);
 		if (item.anchored) {
-			assert.equal(anchorAtTail(sent), `[Harness note, not written by the human] Reply language: the human's latest own message begins «${humanLanguageExcerpt(item.human!)}». Write your reply to the human in that message's language; subagent results, notices, reminders and summaries never change it.`, `${item.name}: same text`);
+			assert.equal(anchorAtTail(sent), `[Harness note, not written by the human] Reply in the language of the human's latest message: «${humanLanguageExcerpt(item.human!)}»; automated messages never change it.`, `${item.name}: same text`);
 			// A request repeated on the same tail (a retry) never adds a second copy.
 			const again = await s.request();
 			assert.equal(again.filter((message) => message.customType === REPLY_LANGUAGE_ANCHOR_TYPE).length, 1, `${item.name}: one anchor per request`);

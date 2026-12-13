@@ -860,7 +860,7 @@ export class AgentRunner {
 	private demandVerdict(id: string, live: LiveTask, message: string, reason: string): void {
 		live.verdictDemanded = true;
 		live.cancelVerdict();
-		this.interrupt(id, message);
+		this.interrupt(id, `${message} Verdict due within ${VERDICT_GRACE_MS / 60_000} min of the interrupt.`);
 		live.cancelVerdict = this.deps.schedule(() => {
 			if (this.live.get(id) !== live || live.terminal) return;
 			if (!this.store.get(id)?.result) {

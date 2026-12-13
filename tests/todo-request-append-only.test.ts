@@ -12,11 +12,8 @@ import installGentleTodo from "../extensions/gentle-todo.ts";
 
 isolateProcessConfigHome();
 
-// cost-speed-painpoints S15 (P1b). The todo hook added two hidden messages that broke the
-// request prefix: the reminder was request-local (in request k, gone in k+1) and the snapshot
-// re-sent after compaction trailed one request but was saved later, after the reply. Invariant:
-// request k+1 starts with exactly the messages of request k, while the model still receives
-// the same reminder and snapshot at the same moments.
+// P1b: request k+1 starts with exactly the messages of request k, even when
+// a request restores a todo snapshot which Pi only saves after the reply.
 //
 // The loop drives the real gentle-ai and gentle-todo hooks the way Pi 1.5.2 does: `context`
 // handlers see the conversation without system messages (a changed list gets one replayed
@@ -28,7 +25,6 @@ isolateProcessConfigHome();
 type Message = { role: string; content?: unknown; customType?: string; display?: boolean; details?: unknown; timestamp?: number; [key: string]: unknown };
 type Handler = (event: unknown, ctx: ExtensionContext) => unknown;
 
-const REMINDER = "The todo plan has not been reviewed during several tool-use turns. Check whether it still matches the work performed and update tasks where needed. Do not mark work done without verification.";
 const PATCH: Message = { role: "system", content: "Mid-conversation tool patch.", timestamp: 5 };
 
 function session(t: TestContext, transcript: Message[] = [{ role: "system", content: "You are the harness under test.", timestamp: 0 }, { role: "user", content: [{ type: "text", text: "Arreglá el bug" }], timestamp: 1 }, PATCH]) {
@@ -117,16 +113,17 @@ function prefixBreaks(requests: Message[][], from = 0): string[] {
 const reminders = (messages: Message[]) => messages.filter((message) => message.customType === "gentle-todo-reminder");
 const snapshots = (messages: Message[]) => messages.filter((message) => message.customType === "gentle-todo-state");
 
-test("P1b (a): the request after the one that carried the todo reminder extends it", async (t) => {
+test("P1b (a): long tool runs preserve the snapshot and prefix without a staleness reminder", async (t) => {
 	const s = session(t);
 	await s.fire("session_start", { type: "session_start" });
 	await s.turn({ action: "write", tasks: [{ title: "Fix the bug" }, { title: "Ship it" }] });
 	for (let index = 0; index < 4; index++) await s.turn();
-	const fired = s.requests.length;
 	await s.turn();
 	await s.turn();
 	await s.request();
-	assert.equal(reminders(s.requests[fired]!).length, 1, "the fifth tool-loop request carries the reminder");
+	assert.ok(s.requests.every((messages) => reminders(messages).length === 0), "no model reminder even after four tool turns");
+	assert.equal(reminders(s.transcript).length, 0, "no saved reminder");
+	assert.match(String(snapshots(s.requests.at(-1)!).at(-1)?.content), /Fix the bug/);
 	assert.deepEqual(prefixBreaks(s.requests), [], "every request extends the previous one");
 	for (const sent of s.requests) {
 		assert.equal(sent[0]!.role, "system", "the system message stays first");
@@ -151,34 +148,6 @@ test("P1b (b): the request after a post-compaction snapshot extends it", async (
 	assert.deepEqual(prefixBreaks(s.requests, healed), [], "from the first request after compaction on, every request extends the previous one");
 });
 
-test("P1b (c): the reminder is delivered once per trigger with unchanged text, and rearms after a write", async (t) => {
-	const s = session(t);
-	await s.fire("session_start", { type: "session_start" });
-	await s.turn({ action: "write", tasks: [{ title: "Fix the bug" }] });
-	for (let index = 0; index < 4; index++) await s.turn();
-	const fired = s.requests.length;
-	// A retry of the same request (the provider failed before any reply) carries the same single copy.
-	const first = await s.request();
-	const retry = await s.request();
-	assert.deepEqual(reminders(retry), reminders(first), "a retry repeats the same reminder bytes");
-	s.requests.splice(fired + 1, 1);
-	await s.turn();
-	for (let index = 0; index < 3; index++) await s.turn();
-	for (const sent of s.requests.slice(0, fired)) assert.equal(reminders(sent).length, 0, "no reminder before four tool turns");
-	for (const sent of s.requests.slice(fired)) {
-		assert.equal(reminders(sent).length, 1, "one reminder per trigger, never a second copy");
-		assert.equal(reminders(sent)[0]!.content, REMINDER);
-		assert.equal(reminders(sent)[0]!.display, false, "hidden from the visible conversation");
-	}
-	assert.equal(reminders(s.transcript).length, 1, "saved once, where the request carried it");
-	// A successful write rearms it: four more tool turns, one more reminder.
-	await s.turn({ action: "update", id: 1, status: "in_progress" });
-	for (let index = 0; index < 4; index++) await s.turn();
-	await s.request();
-	assert.equal(reminders(s.requests.at(-1)!).length, 2, "the second trigger adds exactly one more");
-	assert.deepEqual(prefixBreaks(s.requests), []);
-});
-
 test("P1b (d): a session saved before placement existed loads, and its snapshots stay where they were saved", async (t) => {
 	const legacy: Message[] = [
 		{ role: "system", content: "You are the harness under test.", timestamp: 0 },
@@ -197,13 +166,13 @@ test("P1b (d): a session saved before placement existed loads, and its snapshots
 	assert.deepEqual(prefixBreaks(s.requests), []);
 });
 
-test("P1b (e): the reminder survives an aborted turn exactly once", async (t) => {
+test("P1b (e): a restored snapshot survives an aborted turn exactly once", async (t) => {
 	const s = session(t);
 	await s.fire("session_start", { type: "session_start" });
 	await s.turn({ action: "write", tasks: [{ title: "Fix the bug" }] });
-	for (let index = 0; index < 4; index++) await s.turn();
+	
 	const fired = await s.request();
-	assert.equal(reminders(fired).length, 1, "the request after four tool turns carries one reminder");
+	assert.equal(snapshots(fired).length, 1, "the first request after the write carries one snapshot");
 	// The human aborts while the model streams: the turn ends with an empty assistant message, Pi then appends what was saved.
 	const aborted: Message = { role: "assistant", content: [], stopReason: "aborted", timestamp: 5000 };
 	s.transcript.push(aborted);
@@ -211,7 +180,7 @@ test("P1b (e): the reminder survives an aborted turn exactly once", async (t) =>
 	s.transcript.push(...s.pending.splice(0));
 	s.transcript.push({ role: "user", content: [{ type: "text", text: "Seguí" }], timestamp: 5001 });
 	const next = await s.request();
-	assert.equal(reminders(next).length, 1, "the next request carries exactly one reminder");
-	assert.equal(reminders(s.transcript).length, 1, "it is saved exactly once");
+	assert.equal(snapshots(next).length, 1, "the next request carries exactly one snapshot");
+	assert.equal(snapshots(s.transcript).length, 1, "it is saved exactly once");
 	assert.deepEqual(prefixBreaks(s.requests), [], "every request extends the previous one");
 });

@@ -3065,7 +3065,7 @@ test("S18: at the verification budget the verifier is interrupted and asked for 
 	abortRun(child);
 	answerAbort(child);
 	await tick();
-	assert.equal(child.written.filter((command) => command.type === "prompt").at(-1)?.message, VERIFY_BUDGET_MESSAGE);
+	assert.equal(child.written.filter((command) => command.type === "prompt").at(-1)?.message, `${VERIFY_BUDGET_MESSAGE} Verdict due within ${VERDICT_GRACE_MS / 60_000} min of the interrupt.`);
 	assert.equal(VERIFY_BUDGET_MESSAGE, "Verification budget exhausted: stop running probes and return your verdict now: what passed, what failed, and the exact checks left unrun.");
 	child.emit({ type: "agent_end", messages: [{ role: "assistant", content: [{ type: "text", text: "partial: unit passed, e2e unrun" }] }] });
 	child.emit({ type: "agent_settled" });

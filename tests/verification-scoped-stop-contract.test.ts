@@ -36,5 +36,5 @@ test("S6: worker, setup, recheck, native, and user budgets stay separate and cha
 test("S3/S6: the settle reminder asks for the verifier or an honest missing-proof report", () => {
 	const text = verifierSettleReminderText(3);
 	assert.ok(!text.includes("Needs your decision"), "the reminder must not revive the retired terminal phrase");
-	assert.match(text, /If verification is unavailable, report the missing proof and do not claim the change complete\./);
+	assert.match(text, /If unavailable, report missing proof; do not claim completion\./);
 });

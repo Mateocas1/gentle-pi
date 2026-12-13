@@ -307,9 +307,16 @@ export const TODO_CLOSED_STATE = "Current todo list: no open tasks.";
 
 /** The open-task snapshot delivered as a hidden transcript message; undefined when nothing is open. */
 export function todoStateMessage(state: TodoState): string | undefined {
-	if (todoSummary(state).open === 0) return undefined;
-	const lines = state.tasks.map((task, index) => `${index + 1}. [${task.status}] ${task.title}${task.note ? ` — ${task.note}` : ""}`);
-	return ["Current todo list:", ...lines].join("\n");
+	const { open, done, total } = todoSummary(state);
+	if (open === 0) return undefined;
+	const dropped = total - open - done;
+	const counts = done || dropped ? ` ${open} open, ${done} done, ${dropped} dropped` : "";
+	const lines = [`Current todo list:${counts}`];
+	for (const [index, task] of state.tasks.entries()) {
+		if (task.status === TODO_STATUS.DONE || task.status === TODO_STATUS.DROPPED) continue;
+		lines.push(`${index + 1}. [${task.status}] ${task.title}${task.note ? ` — ${task.note}` : ""}`);
+	}
+	return lines.join("\n");
 }
 
 function taskRow(task: TodoTask, theme: TodoTheme, inner: number): string {

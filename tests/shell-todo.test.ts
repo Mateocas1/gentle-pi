@@ -160,9 +160,11 @@ test("todoPromptBlock is the byte-stable rules block; todoStateMessage carries t
 	assert.match(block, /mark a task in_progress before starting/);
 	assert.doesNotMatch(block, /stale/);
 	assert.doesNotMatch(block, /Add quiet tool rendering/, "the rules block never contains task content");
-	const message = todoStateMessage(seeded());
+	const state = applyTodo(seeded(), { action: "add", title: "Abandoned plan", status: "dropped", note: "Obsolete reason" }, 1).state;
+	const message = todoStateMessage(state);
 	assert.ok(message);
-	assert.match(message, /1\. \[done\] Add quiet tool rendering/);
+	assert.match(message, /2 open, 1 done, 1 dropped/);
+	assert.doesNotMatch(message, /Add quiet tool rendering|Abandoned plan|Obsolete reason/);
 	assert.match(message, /2\. \[in_progress\] Fix quiet tools conflict — fixing conflict/);
 	assert.match(message, /3\. \[pending\] Show git bash tails/);
 	assert.doesNotMatch(message, /stale/);
